@@ -1845,6 +1845,53 @@
             updateCatalogTargetDropdown();
         }
 
+        // =========================================================================
+        // 4. حفظ وتعديل وحذف سجل تقييم المباني (CRUD Operations)
+        // =========================================================================
+        function saveBuildingAssessment(event) {
+            event.preventDefault();
+
+            const editId = document.getElementById("editing-building-id").value;
+            const name = document.getElementById("bld-name").value.trim();
+            const code = document.getElementById("bld-code").value.trim();
+            const location = document.getElementById("bld-location").value.trim();
+            const area = parseFloat(document.getElementById("bld-area").value) || 300;
+            const floors = parseInt(document.getElementById("bld-floors").value) || 1;
+            const notes = document.getElementById("bld-notes").value.trim();
+
+            if (!name || !code || !location) {
+                showToast("يرجى استكمال البيانات الأساسية للمبنى");
+                return;
+            }
+
+            const record = {
+                id: editId || "BLD-" + Date.now(),
+                code,
+                name,
+                location,
+                area,
+                floors,
+                date: new Date().toISOString().slice(0, 10),
+                notes,
+                defects: JSON.parse(JSON.stringify(currentLiveClassification.defects)),
+                statusKey: currentLiveClassification.statusKey,
+                statusLabel: currentLiveClassification.statusLabel,
+                priority: currentLiveClassification.priority,
+                recommendation: currentLiveClassification.recommendation,
+                boq: JSON.parse(JSON.stringify(liveBoqItems))
+            };
+
+            if (editId) {
+                const idx = buildingsList.findIndex(b => b.id === editId);
+                if (idx !== -1) {
+                    buildingsList[idx] = record;
+                }
+                showToast("تم تحديث تقييم المبنى والمقايسة بنجاح");
+            } else {
+                buildingsList.unshift(record);
+                showToast("تم حفظ تقييم المبنى والمقايسة في السجل بنجاح");
+            }
+
             saveBuildingsToStorage();
             resetInspectionForm();
             updateAllViews();
