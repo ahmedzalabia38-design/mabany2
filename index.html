@@ -1,0 +1,2429 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة التقييم الفني للمباني وحساب المقايسات الهندسية</title>
+    
+    <!-- استدعاء خط Cairo من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- مكتبة Chart.js للرسوم البيانية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1E293B',
+                            900: '#0F172A',
+                            950: '#090D16',
+                        },
+                        engBlue: {
+                            500: '#2563EB',
+                            600: '#1D4ED8',
+                            700: '#1E40AF',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* تنسيقات الطباعة لتوليد تقرير هندسي رسمي نظيف */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-report-area, #printable-report-area * {
+                visibility: visible;
+            }
+            #printable-report-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                color: black !important;
+                padding: 20px !important;
+                box-shadow: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94A3B8;
+            border-radius: 6px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748B;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-blue-600 selection:text-white overflow-x-hidden">
+
+    <!-- الشريط العلوي (Header) -->
+    <header class="bg-navy-900 text-white sticky top-0 z-40 shadow-lg border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+            <!-- الهوية والعنوان -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-600/30 flex-shrink-0">
+                    <i data-lucide="building-2" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-xl tracking-tight text-white leading-tight">
+                        منظومة التقييم الفني للمباني وحساب المقايسات
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-slate-400">
+                        وفق المنهجية الميدانية لتصنيف المباني الإدارية وترتيب أولويات الصيانة
+                    </p>
+                </div>
+            </div>
+
+            <!-- أزرار التحكم السريعة -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="switchTab('inspection')" class="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-blue-600/20 transition flex items-center gap-1.5">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">معاينة مبنى جديد</span>
+                    <span class="sm:hidden">معاينة</span>
+                </button>
+                
+                <div class="relative group">
+                    <button onclick="toggleExportMenu()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-4 h-4 text-blue-400"></i>
+                        <span class="hidden md:inline">تصدير واستيراد</span>
+                    </button>
+                    <!-- قائمة التصدير المنسدلة -->
+                    <div id="export-dropdown" class="hidden absolute left-0 mt-2 w-60 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 py-2 z-50">
+                        <button onclick="exportToCSV()" class="w-full px-4 py-2.5 text-right text-xs font-bold hover:bg-slate-50 flex items-center gap-2.5 text-emerald-700">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            تصدير التقرير والمقايسات (Excel / CSV)
+                        </button>
+                        <button onclick="exportToJSON()" class="w-full px-4 py-2.5 text-right text-xs font-bold hover:bg-slate-50 flex items-center gap-2.5 text-blue-700">
+                            <i data-lucide="file-code" class="w-4 h-4"></i>
+                            حفظ نسخة احتياطية (JSON)
+                        </button>
+                        <label class="w-full px-4 py-2.5 text-right text-xs font-bold hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 cursor-pointer">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            استيراد ملف بيانات (JSON)
+                            <input type="file" accept=".json" onchange="importFromJSON(event)" class="hidden">
+                        </label>
+                        <div class="border-t border-slate-100 my-1"></div>
+                        <button onclick="loadSampleBuildings(true)" class="w-full px-4 py-2.5 text-right text-xs font-bold hover:bg-slate-50 flex items-center gap-2.5 text-amber-700">
+                            <i data-lucide="database-backup" class="w-4 h-4"></i>
+                            تحميل بيانات مباني تجريبية
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريط التنقل بين الأقسام (Tabs) -->
+        <div class="bg-navy-800/90 border-t border-slate-700/70">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto py-2">
+                <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white transition flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    لوحة التحكم والإحصائيات
+                </button>
+                <button onclick="switchTab('inspection')" id="tab-btn-inspection" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                    أداة المعاينة والتصنيف الذكي
+                </button>
+                <button onclick="switchTab('records')" id="tab-btn-records" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="table-2" class="w-4 h-4"></i>
+                    سجل المباني والمقايسات (<span id="nav-records-count">0</span>)
+                </button>
+                <button onclick="switchTab('catalog')" id="tab-btn-catalog" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="book-marked" class="w-4 h-4"></i>
+                    دليل توصيف البنود المرجعي
+                </button>
+                <button onclick="switchTab('methodology')" id="tab-btn-methodology" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                    المنهجية ومعايير التصنيف
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ========================================================= -->
+        <!-- القسم الأول: لوحة التحكم والإحصائيات (DASHBOARD) -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="space-y-8">
+            
+            <!-- شريط التبديل بين البيانات المرجعية وسجل المشروع الحالي -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-extrabold text-lg sm:text-xl text-navy-900 flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-5 h-5 text-blue-600"></i>
+                        مؤشرات الأداء والتوزيع الفني للمباني
+                    </h2>
+                    <p id="dashboard-mode-desc" class="text-xs sm:text-sm text-slate-500 mt-1">
+                        عرض البيانات الحية لسجل مباني المشروع الحالي مع مقارنة بالنسب المرجعية للدراسة الميدانية (500 مبنى).
+                    </p>
+                </div>
+
+                <div class="inline-flex bg-slate-100 p-1.5 rounded-xl border border-slate-200 self-start md:self-auto">
+                    <button onclick="setDashboardDataSource('project')" id="btn-source-project" class="px-4 py-2 rounded-lg text-xs font-bold bg-navy-900 text-white shadow-sm transition">
+                        سجل مباني المشروع الحالي (<span id="toggle-proj-count">0</span>)
+                    </button>
+                    <button onclick="setDashboardDataSource('reference')" id="btn-source-reference" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-navy-900 transition">
+                        البيانات المرجعية للدراسة (500 مبنى)
+                    </button>
+                </div>
+            </div>
+
+            <!-- بطاقات التصنيف الأربعة (KPI Cards) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <!-- 1. معاينة إنشائية (أحمر داكن) -->
+                <div onclick="filterAndGoToRecords('structural')" class="cursor-pointer bg-white rounded-2xl p-6 border-r-4 border-red-700 shadow-sm hover:shadow-md transition relative overflow-hidden group">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="inline-block px-2.5 py-1 rounded-lg bg-red-100 text-red-800 text-[11px] font-extrabold mb-2">أولوية قصوى (1)</span>
+                            <h3 class="font-bold text-sm text-slate-600">تحتاج معاينة إنشائية</h3>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span id="kpi-structural-count" class="font-black text-3xl text-red-700">0</span>
+                                <span id="kpi-structural-pct" class="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-md">0%</span>
+                            </div>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-red-50 text-red-700 flex items-center justify-center group-hover:bg-red-700 group-hover:text-white transition">
+                            <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-3 pt-3 border-t border-slate-100">
+                        تضرر واضح بالعناصر الإنشائية (يُوقف التدخل السطحي لحين الدراسة الإنشائية).
+                    </p>
+                </div>
+
+                <!-- 2. حالة فنية عاجلة (برتقالي) -->
+                <div onclick="filterAndGoToRecords('urgent')" class="cursor-pointer bg-white rounded-2xl p-6 border-r-4 border-orange-500 shadow-sm hover:shadow-md transition relative overflow-hidden group">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="inline-block px-2.5 py-1 rounded-lg bg-orange-100 text-orange-800 text-[11px] font-extrabold mb-2">أولوية عاجلة (2)</span>
+                            <h3 class="font-bold text-sm text-slate-600">حالة فنية عاجلة (مقايسات)</h3>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span id="kpi-urgent-count" class="font-black text-3xl text-orange-600">0</span>
+                                <span id="kpi-urgent-pct" class="text-xs font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-md">0%</span>
+                            </div>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center group-hover:bg-orange-500 group-hover:text-white transition">
+                            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-3 pt-3 border-t border-slate-100">
+                        تسريبات مياه، تلف عزل الأسطح والحمامات، أو شروخ غير إنشائية.
+                    </p>
+                </div>
+
+                <!-- 3. حالة فنية متوسطة (أصفر / كهرماني) -->
+                <div onclick="filterAndGoToRecords('moderate')" class="cursor-pointer bg-white rounded-2xl p-6 border-r-4 border-amber-400 shadow-sm hover:shadow-md transition relative overflow-hidden group">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="inline-block px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-extrabold mb-2">أولوية متوسطة (3)</span>
+                            <h3 class="font-bold text-sm text-slate-600">حالة فنية متوسطة</h3>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span id="kpi-moderate-count" class="font-black text-3xl text-amber-600">0</span>
+                                <span id="kpi-moderate-pct" class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">0%</span>
+                            </div>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:bg-amber-500 group-hover:text-white transition">
+                            <i data-lucide="wrench" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-3 pt-3 border-t border-slate-100">
+                        عيوب تشطيبات (دهانات، محارة، أبواب وشبابيك) لا تؤثر على سلامة المبنى.
+                    </p>
+                </div>
+
+                <!-- 4. حالة فنية جيدة (أخضر) -->
+                <div onclick="filterAndGoToRecords('good')" class="cursor-pointer bg-white rounded-2xl p-6 border-r-4 border-emerald-600 shadow-sm hover:shadow-md transition relative overflow-hidden group">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold mb-2">صيانة وقائية (4)</span>
+                            <h3 class="font-bold text-sm text-slate-600">حالة فنية جيدة</h3>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span id="kpi-good-count" class="font-black text-3xl text-emerald-600">0</span>
+                                <span id="kpi-good-pct" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">0%</span>
+                            </div>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition">
+                            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-3 pt-3 border-t border-slate-100">
+                        مبانٍ سليمة فنياً لا تحتاج إلى أي تدخل علاجي في الوقت الحالي.
+                    </p>
+                </div>
+            </div>
+
+            <!-- ملخص الميزانية التقديرية حسب الأولوية -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- الرسوم البيانية -->
+                <div class="lg:col-span-7 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-base text-navy-900">التوزيع النسبي لحالات المباني الفنية</h3>
+                        <span id="chart-total-badge" class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-lg">الإجمالي: 0 مبنى</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center my-auto">
+                        <div class="relative h-60 w-full flex items-center justify-center">
+                            <canvas id="statusDoughnutChart"></canvas>
+                        </div>
+                        <div class="relative h-60 w-full flex items-center justify-center">
+                            <canvas id="comparisonBarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقة الميزانية التقديرية للمشروع -->
+                <div class="lg:col-span-5 bg-navy-900 text-white p-6 sm:p-7 rounded-2xl shadow-lg flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">التقدير المالي للمقايسات (سجل المشروع)</span>
+                            <i data-lucide="calculator" class="w-5 h-5 text-blue-400"></i>
+                        </div>
+                        <h3 class="font-extrabold text-2xl sm:text-3xl mt-2 text-white">
+                            <span id="total-budget-display">0</span> <span class="text-sm font-normal text-slate-400">ج.م</span>
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-1">إجمالي التكلفة التقديرية لأعمال رفع الكفاءة والصيانة العاجلة والمتوسطة.</p>
+
+                        <div class="space-y-3.5 mt-6">
+                            <!-- أولوية 1 -->
+                            <div class="p-3.5 rounded-xl bg-red-950/50 border border-red-800/60 flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                                    <div>
+                                        <div class="text-xs font-bold text-red-200">1. مباني المعاينة الإنشائية</div>
+                                        <div class="text-[11px] text-red-300/80">تخضع لدراسة تدعيم إنشائي متخصصة أولاً</div>
+                                    </div>
+                                </div>
+                                <span id="budget-structural-note" class="text-xs font-extrabold text-red-300">دراسة إنشائية</span>
+                            </div>
+
+                            <!-- أولوية 2 -->
+                            <div class="p-3.5 rounded-xl bg-slate-800/90 border border-orange-500/40 flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+                                    <div>
+                                        <div class="text-xs font-bold text-orange-200">2. مقايسات التدخل العاجل</div>
+                                        <div class="text-[11px] text-slate-400">عزل أسطح، حمامات، صرف، شروخ</div>
+                                    </div>
+                                </div>
+                                <span id="budget-urgent" class="text-sm font-extrabold text-orange-400">0 ج.م</span>
+                            </div>
+
+                            <!-- أولوية 3 -->
+                            <div class="p-3.5 rounded-xl bg-slate-800/90 border border-amber-400/40 flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                    <div>
+                                        <div class="text-xs font-bold text-amber-200">3. مقايسات الحالة المتوسطة</div>
+                                        <div class="text-[11px] text-slate-400">دهانات، بياض محارة، أبواب وشبابيك</div>
+                                    </div>
+                                </div>
+                                <span id="budget-moderate" class="text-sm font-extrabold text-amber-400">0 ج.م</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                        <span>مؤشر الرطوبة والصرف (أكثر العيوب تكراراً):</span>
+                        <span id="moisture-defect-rate" class="font-bold text-blue-400">0% من الحالات</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- جدول مقارنة الدراسة المرجعية (500 مبنى) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-bold text-base text-navy-900">الجدول المرجعي للدراسة الميدانية (أكثر من 500 مبنى إداري حكومي)</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">يوضح التوزيع الميداني المعتمد لترتيب أولويات الصيانة وتوجيه الميزانية.</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">مرجع التصنيف الأساسي</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="py-3.5 px-5">الأولوية</th>
+                                <th class="py-3.5 px-5">تصنيف الحالة الفنية</th>
+                                <th class="py-3.5 px-5">العدد المرجعي</th>
+                                <th class="py-3.5 px-5">النسبة المئوية</th>
+                                <th class="py-3.5 px-5">الإجراء الهندسي المعتمد</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                            <tr class="hover:bg-red-50/40">
+                                <td class="py-3.5 px-5 font-extrabold text-red-700">الأولى (قصوى)</td>
+                                <td class="py-3.5 px-5 font-bold text-red-800">عاجلة (تضرر إنشائي)</td>
+                                <td class="py-3.5 px-5 font-bold">~ 50 مبنى</td>
+                                <td class="py-3.5 px-5"><span class="px-2.5 py-0.5 rounded-md bg-red-100 text-red-800 font-bold">10%</span></td>
+                                <td class="py-3.5 px-5 text-slate-600">معاينة إنشائية تفصيلية لتحديد أسلوب التدعيم قبل أي أعمال</td>
+                            </tr>
+                            <tr class="hover:bg-orange-50/40">
+                                <td class="py-3.5 px-5 font-extrabold text-orange-600">الثانية (عاجلة)</td>
+                                <td class="py-3.5 px-5 font-bold text-orange-700">عاجلة (دون تضرر إنشائي)</td>
+                                <td class="py-3.5 px-5 font-bold">~ 200 مبنى</td>
+                                <td class="py-3.5 px-5"><span class="px-2.5 py-0.5 rounded-md bg-orange-100 text-orange-800 font-bold">40%</span></td>
+                                <td class="py-3.5 px-5 text-slate-600">إعداد مقايسات تفصيلية بتوصيف وكميات كل بند للتنفيذ العاجل</td>
+                            </tr>
+                            <tr class="hover:bg-amber-50/40">
+                                <td class="py-3.5 px-5 font-extrabold text-amber-600">الثالثة</td>
+                                <td class="py-3.5 px-5 font-bold text-amber-700">حالة فنية متوسطة</td>
+                                <td class="py-3.5 px-5 font-bold">~ 150 مبنى</td>
+                                <td class="py-3.5 px-5"><span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 font-bold">30%</span></td>
+                                <td class="py-3.5 px-5 text-slate-600">مقايسات صيانة تشطيبات (دهانات، محارة، نجارة) مجدولة</td>
+                            </tr>
+                            <tr class="hover:bg-emerald-50/40">
+                                <td class="py-3.5 px-5 font-extrabold text-emerald-600">الرابعة</td>
+                                <td class="py-3.5 px-5 font-bold text-emerald-700">حالة فنية جيدة</td>
+                                <td class="py-3.5 px-5 font-bold">~ 100 مبنى</td>
+                                <td class="py-3.5 px-5"><span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold">20%</span></td>
+                                <td class="py-3.5 px-5 text-slate-600">لا تحتاج لتدخل علاجي حالياً (برنامج صيانة وقائية دورية سنوية)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- القسم الثاني: أداة المعاينة الفنية والتصنيف الذكي (INSPECTION) -->
+        <!-- ========================================================= -->
+        <section id="view-inspection" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                
+                <!-- نموذج المعاينة وقائمة الفحص (7 أعمدة) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+                    <div class="border-b border-slate-200 pb-4 flex items-center justify-between">
+                        <div>
+                            <h2 class="font-extrabold text-xl text-navy-900 flex items-center gap-2">
+                                <i data-lucide="clipboard-list" class="w-6 h-6 text-blue-600"></i>
+                                استمارة المعاينة الفنية الميدانية
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-1">أدخل بيانات المبنى وحدد العيوب المرصودة لتحديد التصنيف والمقايسة تلقائياً.</p>
+                        </div>
+                        <button type="button" onclick="resetInspectionForm()" class="text-xs font-bold text-slate-500 hover:text-red-600 px-3 py-1.5 rounded-lg bg-slate-100 transition">
+                            تفريغ النموذج
+                        </button>
+                    </div>
+
+                    <form id="inspection-form" onsubmit="saveBuildingAssessment(event)" class="space-y-6">
+                        <input type="hidden" id="editing-building-id" value="">
+                        
+                        <!-- 1. البيانات الأساسية للمبنى -->
+                        <div class="space-y-4">
+                            <h3 class="font-bold text-sm text-navy-900 bg-slate-100 px-3.5 py-2 rounded-xl flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-full bg-navy-900 text-white text-xs flex items-center justify-center">1</span>
+                                البيانات التعريفية والمساحية للمبنى
+                            </h3>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">اسم المبنى / الجهة *</label>
+                                    <input type="text" id="bld-name" required placeholder="مثال: مبنى الإدارة الهندسية - فرع المعادي" oninput="runLiveClassification()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">الكود / الرقم التعريفي *</label>
+                                    <input type="text" id="bld-code" required placeholder="مثال: GOV-CAI-104" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white outline-none text-sm">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">المحافظة / الموقع *</label>
+                                    <input type="text" id="bld-location" required placeholder="القاهرة / الجيزة..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">مساحة الدور الواحد (م²) *</label>
+                                    <input type="number" id="bld-area" required min="50" value="400" oninput="runLiveClassification()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white outline-none text-sm font-bold text-blue-700">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">عدد الأدوار *</label>
+                                    <input type="number" id="bld-floors" required min="1" max="30" value="3" oninput="runLiveClassification()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white outline-none text-sm font-bold text-blue-700">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. قائمة الفحص الميداني (Checklist) -->
+                        <div class="space-y-4">
+                            <h3 class="font-bold text-sm text-navy-900 bg-slate-100 px-3.5 py-2 rounded-xl flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-full bg-navy-900 text-white text-xs flex items-center justify-center">2</span>
+                                قائمة رصد العيوب الفنية (وفق محددات الدراسة الميدانية)
+                            </h3>
+
+                            <!-- مجموعة أ: مؤشرات الحالة العاجلة والتضرر الإنشائي -->
+                            <div class="p-4 rounded-2xl bg-red-50/60 border border-red-200 space-y-3">
+                                <div class="text-xs font-extrabold text-red-800 flex items-center gap-1.5">
+                                    <i data-lucide="alert-octagon" class="w-4 h-4"></i>
+                                    أولاً: محددات الحالة العاجلة والتضرر الإنشائي
+                                </div>
+
+                                <!-- بند التضرر الإنشائي -->
+                                <label class="flex items-start gap-3 p-3 rounded-xl bg-white border-2 border-red-300 hover:border-red-600 cursor-pointer transition shadow-sm">
+                                    <input type="checkbox" id="chk-structural" onchange="runLiveClassification()" class="mt-1 w-4 h-4 accent-red-700 rounded">
+                                    <div>
+                                        <span class="block text-xs sm:text-sm font-extrabold text-red-900">تضرر واضح في العناصر الإنشائية (أعمدة، كمرات، أسقف خرسانية)</span>
+                                        <span class="block text-[11px] text-red-600 mt-0.5">يُصنف المبنى فوراً: "يحتاج لمعاينة إنشائية تفصيلية" ويُوقف التدخل السطحي لحين تحديد أسلوب التدعيم.</span>
+                                    </div>
+                                </label>
+
+                                <!-- باقي محددات الحالة العاجلة (4 بنود) -->
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                                    <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-orange-200 hover:border-orange-500 cursor-pointer transition">
+                                        <input type="checkbox" id="chk-wall-cracks" onchange="runLiveClassification()" class="mt-0.5 w-4 h-4 accent-orange-600 rounded">
+                                        <div>
+                                            <span class="block text-xs font-bold text-slate-800">شروخ واضحة في الحوائط</span>
+                                            <span class="block text-[10px] text-slate-500">شروخ غير إنشائية تستلزم معالجة</span>
+                                        </div>
+                                    </label>
+
+                                    <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-orange-200 hover:border-orange-500 cursor-pointer transition">
+                                        <input type="checkbox" id="chk-roof-insulation" onchange="runLiveClassification()" class="mt-0.5 w-4 h-4 accent-orange-600 rounded">
+                                        <div>
+                                            <span class="block text-xs font-bold text-slate-800">تلف بلاط السطح وطبقات العزل</span>
+                                            <span class="block text-[10px] text-slate-500">تلف العزل المائي والحراري أسفل البلاط</span>
+                                        </div>
+                                    </label>
+
+                                    <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-orange-200 hover:border-orange-500 cursor-pointer transition">
+                                        <input type="checkbox" id="chk-bath-leak" onchange="runLiveClassification()" class="mt-0.5 w-4 h-4 accent-orange-600 rounded">
+                                        <div>
+                                            <span class="block text-xs font-bold text-slate-800">تلف عزل دورات المياه وتسريب الأسقف</span>
+                                            <span class="block text-[10px] text-slate-500">وجود أثر رطوبة وتسريب بالأسقف</span>
+                                        </div>
+                                    </label>
+
+                                    <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-orange-200 hover:border-orange-500 cursor-pointer transition">
+                                        <input type="checkbox" id="chk-plumbing-pipes" onchange="runLiveClassification()" class="mt-0.5 w-4 h-4 accent-orange-600 rounded">
+                                        <div>
+                                            <span class="block text-xs font-bold text-slate-800">تلف أعمدة الصرف والتغذية الرئيسية</span>
+                                            <span class="block text-[10px] text-slate-500">تآكل أو كسر في المواسير الرئيسية</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- مجموعة ب: مؤشرات الحالة المتوسطة -->
+                            <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                                <div class="text-xs font-extrabold text-amber-800 flex items-center gap-1.5">
+                                    <i data-lucide="paintbrush" class="w-4 h-4"></i>
+                                    ثانياً: محددات الحالة المتوسطة (عيوب لا تؤثر على سلامة المبنى)
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-amber-200 hover:border-amber-500 cursor-pointer transition">
+                                        <input type="checkbox" id="chk-paint" onchange="runLiveClassification()" class="mt-0.5 w-4 h-4 accent-amber-500 rounded">
+                                        <span class="text-xs font-bold text-slate-800">تلف دهانات الحوائط</span>
+                                    </label>
+
+                                    <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-amber-200 hover:border-amber-500 cursor-pointer transition">
+                                        <input type="checkbox" id="chk-plaster" onchange="runLiveClassification()" class="mt-0.5 w-4 h-4 accent-amber-500 rounded">
+                                        <span class="text-xs font-bold text-slate-800">مشكلات في بياض المحارة</span>
+                                    </label>
+
+                                    <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-amber-200 hover:border-amber-500 cursor-pointer transition">
+                                        <input type="checkbox" id="chk-doors-windows" onchange="runLiveClassification()" class="mt-0.5 w-4 h-4 accent-amber-500 rounded">
+                                        <span class="text-xs font-bold text-slate-800">مشكلات الأبواب والشبابيك</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. الملاحظات الفنية -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">ملاحظات المهندس المعاين والتوصيف الميداني</label>
+                            <textarea id="bld-notes" rows="2" placeholder="أضف أي ملاحظات حول موقع الشروخ، حالة الواجهات، أو ظروف التشغيل..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white outline-none text-sm"></textarea>
+                        </div>
+
+                        <div class="pt-2 flex flex-wrap items-center justify-end gap-3">
+                            <button type="submit" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-navy-900 hover:bg-blue-600 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                حفظ التقييم والمقايسة في السجل
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- لوحة النتيجة الفورية والمقايسة التقديرية (5 أعمدة) -->
+                <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-36">
+                    
+                    <!-- بطاقة نتيجة التصنيف التلقائي -->
+                    <div id="live-result-card" class="rounded-2xl p-6 shadow-md border-2 border-emerald-500 bg-emerald-50 transition-all duration-300">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-white/80 text-slate-800">نتيجة التصنيف التلقائي الذكي</span>
+                            <span id="live-priority-badge" class="text-xs font-black px-3 py-1 rounded-full bg-emerald-600 text-white">أولوية 4 (وقائية)</span>
+                        </div>
+                        <h3 id="live-status-title" class="font-black text-xl text-emerald-900 mt-2">
+                            مباني حالة فنية جيدة
+                        </h3>
+                        <p id="live-status-rec" class="text-xs sm:text-sm text-emerald-800 mt-2 leading-relaxed font-medium">
+                            التوصية: لا تحتاج إلى أي تدخل علاجي في الوقت الحالي، وتُدرج ضمن برنامج الصيانة الوقائية الدورية السنوية.
+                        </p>
+                    </div>
+
+                    <!-- مولد المقايسات التقديرية التفصيلية (BOQ) -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="p-5 bg-navy-900 text-white flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-400"></i>
+                                    المقايسة التقديرية التلقائية (BOQ)
+                                </h3>
+                                <p class="text-[11px] text-slate-400 mt-0.5">التوصيف الفني القياسي المعتمد (يمكنك تعديل الكميات والأسعار)</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="switchTab('catalog')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-blue-300 text-[11px] font-bold flex items-center gap-1">
+                                    <i data-lucide="book-marked" class="w-3.5 h-3.5"></i>
+                                    من الدليل المرجعي
+                                </button>
+                                <button type="button" onclick="addCustomBoqRow()" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                    بند حر
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="live-boq-container" class="p-4">
+                            <!-- يتم توليد جدول المقايسة ديناميكياً هنا -->
+                        </div>
+
+                        <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+                            <span class="font-bold text-xs sm:text-sm text-slate-700">إجمالي التكلفة التقديرية للمبنى:</span>
+                            <span class="font-black text-lg sm:text-xl text-blue-700">
+                                <span id="live-boq-total">0</span> <span class="text-xs font-bold">ج.م</span>
+                            </span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- القسم الثالث: سجل المباني والمقايسات (RECORDS TABLE) -->
+        <!-- ========================================================= -->
+        <section id="view-records" class="hidden space-y-6">
+            <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-extrabold text-xl text-navy-900">سجل المباني المعاينة والمقايسات المعتمدة</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">مرتبة تلقائياً حسب أولوية التدخل الهندسي (الإنشائي ← العاجل ← المتوسط ← الجيد).</p>
+                    </div>
+
+                    <!-- البحث -->
+                    <div class="relative w-full md:w-72">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="records-search" oninput="renderRecordsTable()" placeholder="ابحث باسم المبنى، الكود، الموقع..." class="w-full pr-10 pl-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 focus:border-blue-600 focus:bg-white outline-none text-xs sm:text-sm">
+                    </div>
+                </div>
+
+                <!-- أزرار التصفية حسب التصنيف -->
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                    <button onclick="setRecordsFilter('all')" data-rfilter="all" class="rec-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-navy-900 text-white transition">
+                        الكل (<span id="fcount-all">0</span>)
+                    </button>
+                    <button onclick="setRecordsFilter('structural')" data-rfilter="structural" class="rec-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-red-50 text-red-800 border border-red-200 hover:bg-red-100 transition">
+                        تحتاج معاينة إنشائية (<span id="fcount-structural">0</span>)
+                    </button>
+                    <button onclick="setRecordsFilter('urgent')" data-rfilter="urgent" class="rec-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 transition">
+                        حالة فنية عاجلة (<span id="fcount-urgent">0</span>)
+                    </button>
+                    <button onclick="setRecordsFilter('moderate')" data-rfilter="moderate" class="rec-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+                        حالة فنية متوسطة (<span id="fcount-moderate">0</span>)
+                    </button>
+                    <button onclick="setRecordsFilter('good')" data-rfilter="good" class="rec-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">
+                        حالة فنية جيدة (<span id="fcount-good">0</span>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- جدول السجلات -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-sm">
+                        <thead class="bg-navy-900 text-white text-xs font-bold">
+                            <tr>
+                                <th class="py-4 px-4">الكود</th>
+                                <th class="py-4 px-4">اسم المبنى والموقع</th>
+                                <th class="py-4 px-4">المساحة / الأدوار</th>
+                                <th class="py-4 px-4">التصنيف الفني</th>
+                                <th class="py-4 px-4">العيوب المرصودة</th>
+                                <th class="py-4 px-4">المقايسة التقديرية</th>
+                                <th class="py-4 px-4 text-center">التقرير والإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="records-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                        <!-- يتم ملء الصفوف عبر JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- القسم الرابع: دليل توصيف البنود المرجعي (REFERENCE CATALOG) -->
+    <!-- ========================================================= -->
+    <section id="view-catalog" class="hidden space-y-6">
+        <!-- ترويسة الدليل المرجعي -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-extrabold mb-2">
+                        <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
+                        مرجع وزارة الموارد المائية والري - الإدارة العامة للمباني والمرافق
+                    </div>
+                    <h2 class="font-extrabold text-xl sm:text-2xl text-navy-900">دليل توصيف البنود الهندسية والمواصفات القياسية</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                        توصيف فني معتمد خالٍ من الكميات المسبقة؛ يمكنك البحث ونسخ نص التوصيف الفني لأي بند أو إدراجه مباشرة في مقايسة المبنى.
+                    </p>
+                </div>
+
+                <!-- أدوات البحث واختيار المبنى المستهدف للإضافة المباشرة -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div class="relative w-full sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="catalog-search" oninput="renderReferenceCatalog()" placeholder="ابحث في المواصفات (عزل، سيراميك، سلك...)" class="w-full pr-10 pl-3 py-2.5 rounded-xl bg-slate-100 border border-slate-200 focus:border-blue-600 focus:bg-white outline-none text-xs sm:text-sm">
+                    </div>
+                    <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                        <span class="text-[11px] font-bold text-slate-500 whitespace-nowrap">إضافة إلى:</span>
+                        <select id="catalog-target-building" class="text-xs font-extrabold text-navy-900 bg-transparent outline-none max-w-[180px]">
+                            <option value="live">نموذج المعاينة المفتوح حالياً</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- أزرار تصفية التخصصات الهندسية -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="setCatalogCategory('all')" data-cat="all" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-navy-900 text-white transition">
+                    جميع التخصصات (<span id="cat-count-all">0</span>)
+                </button>
+                <button onclick="setCatalogCategory('أعمال العزل والميول')" data-cat="أعمال العزل والميول" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+                    أعمال العزل والميول
+                </button>
+                <button onclick="setCatalogCategory('أعمال البياض والدهانات')" data-cat="أعمال البياض والدهانات" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+                    أعمال البياض والدهانات
+                </button>
+                <button onclick="setCatalogCategory('أعمال الأرضيات والسيراميك')" data-cat="أعمال الأرضيات والسيراميك" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+                    أعمال الأرضيات والسيراميك
+                </button>
+                <button onclick="setCatalogCategory('أعمال النجارة والألوميتال')" data-cat="أعمال النجارة والألوميتال" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+                    أعمال النجارة والألوميتال
+                </button>
+                <button onclick="setCatalogCategory('الأعمال الصحية والصرف والتغذية')" data-cat="الأعمال الصحية والصرف والتغذية" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+                    الأعمال الصحية والصرف والتغذية
+                </button>
+                <button onclick="setCatalogCategory('الأعمال الكهربائية')" data-cat="الأعمال الكهربائية" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+                    الأعمال الكهربائية
+                </button>
+                <button onclick="setCatalogCategory('أعمال المباني والخرسانات')" data-cat="أعمال المباني والخرسانات" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+                    أعمال المباني والخرسانات
+                </button>
+            </div>
+        </div>
+
+        <!-- شبكة عرض البنود المرجعية -->
+        <div id="catalog-items-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- يتم ملء بطاقات البنود المرجعية ديناميكياً عبر JavaScript -->
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- القسم الخامس: المنهجية ومعايير التصنيف (METHODOLOGY) -->
+    <!-- ========================================================= -->
+        <!-- القسم الرابع: المنهجية ومعايير التصنيف (METHODOLOGY) -->
+        <!-- ========================================================= -->
+        <section id="view-methodology" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+                <div class="border-b border-slate-200 pb-4">
+                    <span class="text-xs font-extrabold text-blue-600 uppercase tracking-wider">المرجع العلمي والهندسي للنظام</span>
+                    <h2 class="font-extrabold text-2xl text-navy-900 mt-1">منهجية تقييم الحالة الفنية للمباني الإدارية وترتيب أولويات التدخل</h2>
+                    <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                        تستند هذه المنظومة إلى قراءة ميدانية شاملة لأكثر من <strong>500 مبنى إداري</strong>، تهدف إلى تشخيص العيوب مبكراً والانتقال من الصيانة العلاجية المكلفة إلى الصيانة الوقائية الممنهجة.
+                    </p>
+                </div>
+
+                <!-- المراحل الثلاث -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="w-9 h-9 rounded-xl bg-navy-900 text-white font-bold flex items-center justify-center mb-3">1</div>
+                        <h3 class="font-bold text-base text-navy-900">المعاينة والتوثيق</h3>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">فحص الأجزاء المتضررة في كل مبنى ميدانياً، وتوثيق عناصر الصرف والتغذية والأسطح والواجهات والعناصر الإنشائية.</p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center mb-3">2</div>
+                        <h3 class="font-bold text-base text-navy-900">التصنيف الفني المحدد</h3>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">وضع كل مبنى في إحدى الفئات المعتمدة (إنشائي، عاجل، متوسط، جيد) بناءً على محددات فنية دقيقة تمنع التقدير العشوائي.</p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center mb-3">3</div>
+                        <h3 class="font-bold text-base text-navy-900">التوصية والمقايسات</h3>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">إحالة الحالات ذات التضرر الإنشائي لمعاينة إنشائية تفصيلية، وإعداد مقايسات كميات وأسعار لباقي أعمال التدخل.</p>
+                    </div>
+                </div>
+
+                <!-- الدلالات والتوصيات الهندسية -->
+                <div class="p-6 rounded-2xl bg-navy-900 text-white space-y-3">
+                    <h3 class="font-bold text-base text-blue-400 flex items-center gap-2">
+                        <i data-lucide="lightbulb" class="w-5 h-5"></i>
+                        أهم الدلالات والتوصيات الميدانية المستخلصة
+                    </h3>
+                    <ul class="space-y-2 text-xs sm:text-sm text-slate-300 list-disc list-inside leading-relaxed">
+                        <li><strong>معالجة الرطوبة والصرف أولاً:</strong> معظم محددات الحالة العاجلة مرتبطة بالمياه (عزل الأسطح، دورات المياه، وأعمدة الصرف والتغذية)، ومعالجتها مبكراً تحمي الخرسانة وتخفض التكلفة.</li>
+                        <li><strong>تدرج الأولويات:</strong> تبدأ الميزانية بالمباني ذات التضرر الإنشائي (10%)، تليها مباني الحالة العاجلة ذات المقايسات (40%)، ثم الحالة المتوسطة (30%).</li>
+                        <li><strong>الصيانة الوقائية الدورية:</strong> اعتماد معاينة سنوية بسيطة وفق نفس المحددات يحافظ على المباني الجيدة (20%) ويمنع تحولها إلى حالات حرجة.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- نافذة عرض التقرير الهندسي والمقايسة القابلة للطباعة (MODAL) -->
+    <!-- ========================================================= -->
+    <div id="report-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-4xl w-full my-8 shadow-2xl border border-slate-200 overflow-hidden">
+            
+            <!-- شريط أدوات النافذة (لا يظهر في الطباعة) -->
+            <div class="no-print bg-navy-900 text-white px-6 py-4 flex items-center justify-between">
+                <span class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="file-check-2" class="w-5 h-5 text-blue-400"></i>
+                    التقرير الفني والمقايسة التقديرية للمبنى
+                </span>
+                <div class="flex items-center gap-2">
+                    <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        طباعة التقرير / حفظ PDF
+                    </button>
+                    <button onclick="closeReportModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- محتوى التقرير القابل للطباعة -->
+            <div id="printable-report-area" class="p-6 sm:p-10 space-y-6 text-slate-900">
+                <!-- ترويسة التقرير الهندسي -->
+                <div class="border-b-2 border-navy-900 pb-5 flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <div class="text-xs font-bold text-blue-700">تقرير معاينة فنية وتقدير تكاليف رفع الكفاءة</div>
+                        <h2 id="rep-bld-name" class="font-black text-2xl text-navy-900 mt-1"></h2>
+                        <p id="rep-bld-meta" class="text-xs text-slate-600 mt-1"></p>
+                    </div>
+                    <div class="text-left">
+                        <div class="text-xs text-slate-500">تاريخ التقرير: <span id="rep-date" class="font-bold text-slate-800"></span></div>
+                        <div class="text-xs text-slate-500 mt-1">كود المبنى: <span id="rep-code" class="font-bold text-navy-900"></span></div>
+                    </div>
+                </div>
+
+                <!-- بطاقة التصنيف والتوصية -->
+                <div id="rep-status-banner" class="p-5 rounded-2xl border-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span id="rep-status-label" class="font-black text-lg"></span>
+                        <span id="rep-priority-label" class="px-3 py-1 rounded-lg text-xs font-extrabold"></span>
+                    </div>
+                    <p id="rep-recommendation" class="text-sm mt-2 leading-relaxed font-medium"></p>
+                </div>
+
+                <!-- العيوب المرصودة والملاحظات -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <h4 class="font-bold text-xs text-slate-500 uppercase mb-2">العيوب الفنية المرصودة ميدانياً</h4>
+                        <ul id="rep-defects-list" class="space-y-1.5 text-xs sm:text-sm font-semibold text-slate-800 list-disc list-inside"></ul>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <h4 class="font-bold text-xs text-slate-500 uppercase mb-2">ملاحظات المهندس المعاين</h4>
+                        <p id="rep-notes" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- جدول المقايسة التفصيلية -->
+                <div>
+                    <h4 class="font-extrabold text-base text-navy-900 mb-3">جدول المقايسة التقديرية للأعمال المطلوبة (BOQ)</h4>
+                    <div class="border border-slate-300 rounded-xl overflow-hidden">
+                        <table class="w-full text-right text-xs sm:text-sm">
+                            <thead class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                                <tr>
+                                    <th class="py-2.5 px-3 border-l border-slate-200">م</th>
+                                    <th class="py-2.5 px-3 border-l border-slate-200">بيان الأعمال والتوصيف الهندسي</th>
+                                    <th class="py-2.5 px-3 border-l border-slate-200">الوحدة</th>
+                                    <th class="py-2.5 px-3 border-l border-slate-200">الكمية</th>
+                                    <th class="py-2.5 px-3 border-l border-slate-200">فئة السعر (ج.م)</th>
+                                    <th class="py-2.5 px-3">الإجمالي (ج.م)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rep-boq-body" class="divide-y divide-slate-200"></tbody>
+                            <tfoot class="bg-slate-100 font-black border-t-2 border-slate-300">
+                                <tr>
+                                    <td colspan="5" class="py-3 px-4 text-left">إجمالي التكلفة التقديرية للمقايسة:</td>
+                                    <td id="rep-boq-total" class="py-3 px-4 text-blue-800 text-base"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- توقيع الاعتماد -->
+                <div class="pt-6 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                    <span>تم إعداد التقرير آلياً وفق منهجية تقييم الحالة الفنية للمباني الإدارية</span>
+                    <span>اعتماد المهندس المسؤول: .........................................</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار Toast -->
+    <div id="toast" class="fixed bottom-5 left-5 z-50 hidden bg-navy-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-blue-500/40 text-xs sm:text-sm font-bold flex items-center gap-2.5">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg">تم الحفظ بنجاح</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. الثوابت والبيانات المرجعية من الدراسة الميدانية وملف المقايسة المرجعية
+        // =========================================================================
+        const STORAGE_KEY = "building_technical_assessment_v2";
+
+        const REFERENCE_STUDY_STATS = {
+            total: 500,
+            structural: 50,  // 10%
+            urgent: 200,     // 40%
+            moderate: 150,   // 30%
+            good: 100        // 20%
+        };
+
+        // قاعدة بيانات التوصيف الفني المرجعي الشاملة (مستخرجة من مقايسة وزارة الموارد المائية والري - الإدارة العامة للمباني والمرافق بدون كميات)
+        const REFERENCE_SPECIFICATIONS_DB = [
+            // --- 1. أعمال العزل والميول ---
+            {
+                id: "REF-INS-01",
+                category: "أعمال العزل والميول",
+                title: "خرسانة الميول للأسطح",
+                unit: "م²",
+                defaultRate: 165,
+                spec: "بالمتر المسطح : توريد وعمل خرسانة الميول اللازمة للأسطح من خرسانة مكونة من الأسمنت والرمل وكسر الطوب بالنسب الأصولية وعمل الاختبارات اللازمة للتأكيد على ميول صرف المطر وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-INS-02",
+                category: "أعمال العزل والميول",
+                title: "طبقة عازلة للرطوبة من اللفائف البيتومينية P.V.C سمك 4 مم",
+                unit: "م²",
+                defaultRate: 280,
+                spec: "بالمتر المسطح : توريد وعمل طبقة عازلة للرطوبة لزوم أرضيات دور السطح ودورات المياه والمطابخ مكونة من طبقة واحدة من اللفائف البيتومينية P.V.C سمك 4 مم أو ما يماثلها من عينة معتمدة على ألا يقل عرض ركوب اللحامات عن 10 سم والفئة محمل عليها تنفيذ وزرة بدائر الحوائط من نفس النوع بإرتفاع كلي 30 سم والمحاسبة أفقيا مع عدم إحتساب أي علاوة نظير الوزرة أو الركوب على أن يراعى تسوية ونظافة السطح جيدا ومحمل على السعر تجهيز السطح والأركان وعمل طبقة لياسة أسمنتية سمك 2 سم بمحتوى أسمنتي عادي لا يقل عن 250 كجم / 1م3 رمل أعلى طبقة العزل وإجراء التجارب العملية اللازمة مع عمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف وحسب العينات المعتمدة."
+            },
+            {
+                id: "REF-INS-03",
+                category: "أعمال العزل والميول",
+                title: "طبقة عازلة للحرارة من ألواح الاستريوبورد سمك 5 سم",
+                unit: "م²",
+                defaultRate: 195,
+                spec: "بالمتر المسطح : توريد وتركيب طبقة عازلة للحرارة من ألواح الاستريوبورد بسمك متوسط 5 سم وكثافة 30% على أن تركب أعلى طبقة عزل الرطوبة مباشرة والفئة تشمل عمل طبقة من الرمل بسمك لا يقل عن 2 سم للسطح مع عمل كل ما يلزم لنهو العمل طبقاً لأصول الصناعة والمواصفات الفنية وتعليمات المهندس المشرف."
+            },
+            {
+                id: "REF-INS-04",
+                category: "أعمال العزل والميول",
+                title: "عزل الأساسات بدهان وجهين بيتومين مؤكسد على الساخن",
+                unit: "م²",
+                defaultRate: 95,
+                spec: "بالمتر المسطح : توريد وعمل ودهان وجهين بيتومين مؤكسد على الساخن لزوم عزل الرطوبة بالخرسانة المدفونة للأساسات مع نهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+
+            // --- 2. أعمال البياض والدهانات ---
+            {
+                id: "REF-PLT-01",
+                category: "أعمال البياض والدهانات",
+                title: "بياض تخشين وبطانة داخلي مضاف إليه مادة إيبوكسية (أديبوند)",
+                unit: "م²",
+                defaultRate: 190,
+                spec: "بالمتر المسطح : توريد وعمل بياض تخشين وبطانة من الداخل للمبنى بمونة الأسمنت والرمل وتشمل الطرطشة الابتدائية المكونة من 400 كجم اسمنت بورتلاندي / م3 رمل حرش نظيف ومونة البياض تكون بمحتوى اسمنت لا يقل عن 300 كجم / م3 رمل مضافا إليها مادة إيبوكسية مثل (الاديبوند) لمقاومة العوامل الجوية وعمل كل ما يلزم لنهو العمل طبقا لأصول الصناعة وتعليمات المهندس المشرف."
+            },
+            {
+                id: "REF-PLT-02",
+                category: "أعمال البياض والدهانات",
+                title: "بياض واجهات مقاوم للعوامل الجوية (دراي ميكس) مع السقايل",
+                unit: "م²",
+                defaultRate: 260,
+                spec: "بالمتر المسطح : توريد وعمل بياض من مادة مقاومة للعوامل الجوية من انتاج شركة دراي ميكس أو ما يماثلها (خشن وناعم) حسب تقسيمات الواجهات على أن يتم اعتمادها قبل التوريد والعمل من جهة الإشراف والسعر يشمل عمل البطانة من بياض التخشين بمونة أسمنتية بمحتوى اسمنت لا يقل عن 300 كجم / م3 وعمل السقايل اللازمة مع نهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-PLT-03",
+                category: "أعمال البياض والدهانات",
+                title: "بياض كيماكزيت (ضهارة فقط لزوم الأسقف)",
+                unit: "م²",
+                defaultRate: 125,
+                spec: "بالمتر المسطح : توريد وعمل بياض كيماكزيت – ضهارة فقط لزوم الأسقف مع نقل المخلفات إلى المقالب العمومية خارج الموقع وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-PLT-04",
+                category: "أعمال البياض والدهانات",
+                title: "تشكيلات سابق ولاحق للواجهات بمونة أسمنتية ودهان جود شيلد",
+                unit: "م.ط",
+                defaultRate: 180,
+                spec: "بالمتر الطولي : توريد وعمل تشكيلات سابق ولاحق للواجهات بمونة أسمنتية بمحتوى اسمنت لا يقل عن 300 كجم / م3 طبقا للرسومات والسعر يشمل الدهان ببوية البلاستيك جود شيلد او ما يماثله وجهين باللون المطلوب بخلاف الوجه التحضيري مع نهو العمل طبقا لأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-PLT-05",
+                category: "أعمال البياض والدهانات",
+                title: "دهانات بلاستيك نصف لامع (سايبس) 3 سكينة معجون و3 أوجه",
+                unit: "م²",
+                defaultRate: 115,
+                spec: "بالمتر المسطح : توريد وعمل دهانات بلاستيك من أجود الأصناف (سايبس أو ما يماثله) نصف لامع بعد تمام الخدمة باستخدام عدد 3 سكينة معجون مع الصنفرة الجيدة ويتم الدهان ثلاثة أوجه باللون المطلوب بخلاف الوجه التحضيري من السيلر من انتاج نفس الشركة المنتجة للدهانات مع التلقيط بعد كل وجه وذلك لزوم الحوائط والاسقف الداخلية مع نهو العمل طبقا للمواصفات الفنية واصول الصناعة وتعليمات جهة الاشراف."
+            },
+            {
+                id: "REF-PLT-06",
+                category: "أعمال البياض والدهانات",
+                title: "دهانات بوية اللاكيه (سايبس - باكين) لأسقف دورات المياه والمطابخ",
+                unit: "م²",
+                defaultRate: 135,
+                spec: "بالمتر المسطح : توريد وعمل دهانات من بوية اللاكيه من أجود الأصناف (سايبس - باكين أو ما يماثله) لزوم أسقف دورات المياه والمطابخ ويشمل عمل الصنفرة الجيدة والمعجون مع الدهان وجهين باللون المطلوب والتلقيط الجيد بعد كل وجه بخلاف الوجه التحضيري مع نهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+
+            // --- 3. أعمال الأرضيات والسيراميك ---
+            {
+                id: "REF-FLR-01",
+                category: "أعمال الأرضيات والسيراميك",
+                title: "توريد وتركيب بلاط موزايكو 30×30×3 سم كبس آلي لزوم السطح",
+                unit: "م²",
+                defaultRate: 240,
+                spec: "بالمتر المسطح : توريد وتركيب بلاط موزايكو مقاس 30×30×3 سم من اجود الأصناف كبس آلي وطبقا للعينة المعتمدة لزوم السطح والسعر يشمل فرد طبقة من الرمال النظيفة اسفل البلاط ومونة اللصق المكونة من 300 كجم اسمنت / م3 رمل ومحمل على السعر عمل وزرة بارتفاع 30 سم من نفس نوع البلاط بزاوية 30/60 درجة والقياس هندسي دون احتساب الوزرة وعمل كل ما يلزم لنهو الأعمال طبقا لاصول الصناعة وتعليمات جهة الاشراف."
+            },
+            {
+                id: "REF-FLR-02",
+                category: "أعمال الأرضيات والسيراميك",
+                title: "توريد وتركيب سيراميك أرضيات (كيلوباترا - الجوهرة) بالوزرة",
+                unit: "م²",
+                defaultRate: 340,
+                spec: "بالمتر المسطح : توريد وتركيب سيراميك أرضيات بالمقاس المطلوب (كيلوباترا - الجوهرة أو ما يماثله) باللون المطلوب حسب العينة المعتمدة لزوم الأرضيات واللصق الجيد بمونة الأسمنت والرمل بمحتوى أسمنت عادي لا يقل عن 350 كجم / 1م3 رمل ثم السقية بمادة السيتوفيل بعد تلوينها بنفس لون البلاط ومحمل على السعر توريد وتركيب وزرة من نفس نوع السيراميك والقياس هندسي دون احتساب الوزرة وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف وحسب العينات المعتمدة."
+            },
+            {
+                id: "REF-FLR-03",
+                category: "أعمال الأرضيات والسيراميك",
+                title: "توريد وتركيب سيراميك حوائط (رويال - كيلوباترا) لدورات المياه والمطابخ",
+                unit: "م²",
+                defaultRate: 330,
+                spec: "بالمتر المسطح : توريد وتركيب سيراميك حوائط (رويال - كيلوباترا أو ما يماثله) حسب العينة المعتمدة لزوم تكسية حوائط دورات المياه والمطابخ مقاس في حدود (20×50 او 30×60) مع اللصق الجيد بمونة الأسمنت والرمل بمحتوى أسمنت لا يقل عن 300 كجم / 1م3 رمل ثم السقية بلباني الأسمنت الأبيض ومحمل على السعر توريد وتركيب زوايا بلاستيك من أجود الاصناف لزوم سوك الحوائط والأعمدة وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف وحسب العينات المعتمدة."
+            },
+            {
+                id: "REF-FLR-04",
+                category: "أعمال الأرضيات والسيراميك",
+                title: "توريد وتركيب درج رخام جلالة فص (السويس) أو جرانيت أحمر أسواني",
+                unit: "م.ط",
+                defaultRate: 620,
+                spec: "بالمتر الطولي : توريد وتركيب درج رخام جلالة فص (السويس) تام الجلاء من أجود الأصناف المحلية وحسب العينة المعتمدة وذلك لزوم السلالم على ان تكون النائمة بسمك 4 سم وقائمة جرانيت احمر اسواني بسمك 2 سم مع اللصق بمونة الأسمنت والرمل بنسبة 300 كجم أسمنت / م3 رمل ومحمل على السعر عمل وزرة من نفس نوع الدرج وبارتفاع مساوى لمجموع إرتفاع القائمة وسمك النائمة والقياس أفقيا وعمل الشطف اللازم للدرجة والوزرة مع عمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-FLR-05",
+                category: "أعمال الأرضيات والسيراميك",
+                title: "توريد وتركيب ترابيع جلالة سمك 2 سم مقاس 40×40 سم للبسطات والطرقات",
+                unit: "م²",
+                defaultRate: 460,
+                spec: "بالمتر المسطح : توريد وتركيب ترابيع جلالة سمك 2 سم بمقاس 40×40 سم وذلك لأرضيات البسطات ومداخل الشقق والطرقات مع اللصق الجيد بمونة الأسمنت بنسبة 300 كجم أسمنت / م3 رمل ومحمل على السعر توريد وتركيب وزرة من نفس نوع الرخام وبارتفاع لا يقل عن 12 سم على أن تكون محلية من الناحية العلوية بمقدار 1 سم مع نهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف ومراعاة الحفاظ على الموقع ونقل المخلفات إلى المقالب العمومية."
+            },
+
+            // --- 4. أعمال النجارة والألوميتال ---
+            {
+                id: "REF-WOD-01",
+                category: "أعمال النجارة والألوميتال",
+                title: "توريد وتركيب باب تجليد أبلاكاج عظم ظاهر خشب موسكي سمك 2 بوصة",
+                unit: "عدد",
+                defaultRate: 5400,
+                spec: "بالعدد : توريد وتركيب باب تجليد ابلاكاج عظم ظاهر من الخشب الموسكى ضلفة واحدة سمك 2 بوصة من أجود الأصناف مقاسات مختلفة كامل بالحلق والبرور على أن تكون الرأس العليا والقوائم وراس المنتصف قطاع 2×5 بوصة والرأس السفلى قطاع 2×6 بوصة والسعر يشمل عمل الحليات اللازمة وتركيب برور من نفس خشب الباب وبقطاع 3/4×4 بوصة ويركب عليها ركبة بارتفاع لا يقل عن 20 سم ويشمل ايضا الكوالين والمقابض (الأهرام – كوميكس أو ما يماثلهما) وجميع الخردوات والإكسسوارات اللازمة من مفصلات نحاس وغيرها والتثبيت الجيد بالحوائط باستخدام الكانات والدهان بالاكيه باللون المطلوب مع الخدمة الجيدة وذلك بعد تمام الصنفرة والتبطين باللون المطلوب ونهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف وحسب العينات المعتمدة."
+            },
+            {
+                id: "REF-WOD-02",
+                category: "أعمال النجارة والألوميتال",
+                title: "توريد وتركيب شبابيك وأبواب ألوميتال PS صغير ألوان بزجاج 6 مم",
+                unit: "م²",
+                defaultRate: 2650,
+                spec: "بالمتر المسطح : توريد وتركيب شبابيك وابواب من قطاعات الألوميتال PS صغير الوان مقاسات مختلفة جرار ضلفتين او مفصلي بفارغ زجاج 6 مم (شفاف ومصنفر) والشكل حسب الرسومات التنفيذية المعتمدة للشركة المنتجة والسعر يشمل الحلوق والبرور والإكسسوارات والكوالين اللازمة لإحكام الغلق ويتم تركيب ضلفه سلك لشبابيك الحمامات والمطابخ وابواب البلكونات وذلك طبقاً للعينة المعتمدة وعمل كل ما يلزم لنهو العمل طبقاً لأصول الصناعة والمواصفات الفنية وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-WOD-03",
+                category: "أعمال النجارة والألوميتال",
+                title: "توريد وتركيب ستائر PVC رول للشبابيك",
+                unit: "م²",
+                defaultRate: 480,
+                spec: "بالمتر المسطح : توريد وتركيب ستائر PVC رول للشبابيك بالدور الإداري من أجود الأصناف وطبقاً للون والعينة المعتمدة مع عمل كافة مستلزمات التثبيت والتعليق مع عمل التجهيزات اللازمة لبيت الستائر ونهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-WOD-04",
+                category: "أعمال النجارة والألوميتال",
+                title: "توريد وتركيب شباك وباب حديد للحماية مدهون إلكتروستاتيك / لاكيه",
+                unit: "طن",
+                defaultRate: 48000,
+                spec: "بالطن : توريد وتركيب شباك وباب حديد للحماية ضلفتين مفصلي من المصبعات 5/8 بوصة كل 10 سم والحلق من زوايا حديد قطاع (50×50×5 مم) وبرواز الضلفة من زوايا قطاع (40×40×4 مم) والسعر يشمل التثبيت الجيد بالحائط وباستخدام كانات أكمون والمفصلات والإكسسوارات والكالون والمقابض والسبليونات والترابيس ثم عمل الدهانات وجهين ببوية اللاكيه باللون المطلوب بخلاف الوجه التحضيري بالبرايمر مع المعجون والصنفرة الجيدة مع نهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف مع إعادة الشيء لأصله."
+            },
+
+            // --- 5. الأعمال الصحية والصرف والتغذية ---
+            {
+                id: "REF-PLM-01",
+                category: "الأعمال الصحية والصرف والتغذية",
+                title: "توريد وتركيب مواسير صرف بلاستيك C.V.V.U (كاسل سمارت) بالجوان",
+                unit: "م.ط",
+                defaultRate: 390,
+                spec: "بالمتر الطولي : توريد وتركيب مواسير صرف بالأقطار المختلفة (2 بوصة سمك 3 مم، 3 بوصة سمك 4 مم، 4 بوصة سمك 5 مم) من البلاستيك C.V.V.U من أجود الأصناف (كاسل سمارت أو ما يماثله) لزوم الصرف لدورات المياه والمطبخ وصرف المطر والتهوية تركب بطريقة الجوان مع توريد وتركيب جميع القطع المخصوصة اللازمة للتفريعات على أن تكون من نفس نوعية المواسير مع التثبيت الجيد للمواسير بإستخدام أقفزة تتكون من قطعتين كل متر طولي ومحمل على السعر عمل الإختبارات اللازمة للمواسير وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف وحسب العينات المعتمدة."
+            },
+            {
+                id: "REF-PLM-02",
+                category: "الأعمال الصحية والصرف والتغذية",
+                title: "توريد وتركيب مواسير تغذية بولي بروبلين (بانجر) أقطار 25، 32، 50 مم",
+                unit: "م.ط",
+                defaultRate: 240,
+                spec: "بالمتر الطولي : توريد وتركيب مواسير تغذية بولي بروبلين من أجود الأصناف (بانجر أو ما يماثله) بأقطار (50 مم، 32 مم، 25 مم) ومحمل على السعر جميع القطع المخصوصة من لاكور تجميع ومحابس وكيعان وتيهات وخلافه وتوريد وتركيب أجربة لأجزاء المواسير المدفونة بطرق السيارات ولأجزاء المواسير المخترقة للأسقف والحوائط وعمل الحفر والردم وتوريد وعمل فرش من الرمل النظيف الحرش للطرق أسفل المواسير وأعلاها بسمك 20 سم بعد الدمك وصب خرسانة عادية بسمك لا يقل عن 20 سم أعلى الرمل وعمل التثبيت الجيد بالحوائط لباقي الشبكة الظاهرة باستخدام أقفزة تتكون من قطعتين كل متر طولي وعمل إختبارات ما بعد التوصيل وحسب العينات المعتمدة وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-PLM-03",
+                category: "الأعمال الصحية والصرف والتغذية",
+                title: "توريد وتركيب محابس بولي بروبلين دفن قطر 32 مم (أكواثيرم - بانجر)",
+                unit: "عدد",
+                defaultRate: 650,
+                spec: "بالعدد : توريد وتركيب محابس بولي بروبلين دفن من أجود الاصناف (اكواثيرم – بانجر أو ما يماثله) قطر 32 مم ومحمل على السعر جميع التوصيلات من جلب وتيهات ومشتركات وخلافه مع نهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف وحسب العينات المعتمدة."
+            },
+            {
+                id: "REF-PLM-04",
+                category: "الأعمال الصحية والصرف والتغذية",
+                title: "توريد وتركيب سيفون أرضية بلاستيك U.P.V.C (كاسل) قطر 2 بوصة",
+                unit: "عدد",
+                defaultRate: 420,
+                spec: "بالعدد : توريد وتركيب سيفون أرضية بلاستيك من U.P.V.C (كاسل أو ما يماثله) قطر 2 بوصة لدورات المياه مع عمل جميع وصلات الصرف من المواسير البلاستيك قطر 2 بوصة من نفس نوع السيفونات حتى الوصول إلى عمود الصرف والسعر يشمل توريد وتركيب غطاء استانلس ستيل ضغط مقاس 20×20 سم وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف وحسب العينات المعتمدة."
+            },
+            {
+                id: "REF-PLM-05",
+                category: "الأعمال الصحية والصرف والتغذية",
+                title: "توريد وتركيب جاليتراب 30×30 سم بلاستيك (كاسل) بالغطاء الثقيل",
+                unit: "عدد",
+                defaultRate: 950,
+                spec: "بالعدد : توريد وتركيب جاليتراب 30×30 سم من البلاستيك من إنتاج شركة (كاسل أو ما يماثلها) وبعمق 30 سم كامل بالغطاء من النوع الثقيل ومحمل على السعر الحفر ونقل المخلفات إلى المقالب العمومية وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-PLM-06",
+                category: "الأعمال الصحية والصرف والتغذية",
+                title: "توريد وتركيب جرجوري قطر 4 بوصة (كاسل) لزوم صرف مياه المطر",
+                unit: "عدد",
+                defaultRate: 520,
+                spec: "بالعدد : توريد وتركيب جرجوري قطر 4 بوصة كاسل لزوم صرف مياه المطر واعتماد العينات قبل التوريد والتركيب والسعر يشمل مواسير الصرف بنفس القطر انتاج شركة كاسل او ما يماثلها مع نهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات المهندس المشرف."
+            },
+            {
+                id: "REF-PLM-07",
+                category: "الأعمال الصحية والصرف والتغذية",
+                title: "توريد وتركيب غرفة تفتيش 60×60 سم UPVC (كاسل) بغطاء مزدوج",
+                unit: "عدد",
+                defaultRate: 3200,
+                spec: "بالعدد : توريد وتركيب غرفة تفتيش مقاسات 60×60 سم وعمق لا يقل عن 80 سم حسب الميول upvc وذلك من انتاج شركة كاسل او ما يماثلها والسعر يشمل عمل الحفر اللازم كما يشمل السعر توريد وتركيب غطاء مزدوج من upvc أو اكريليك شامل الشاسية من أجود الأصناف وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-PLM-08",
+                category: "الأعمال الصحية والصرف والتغذية",
+                title: "توريد وتركيب مرحاض إفرنجي بصندوق طرد منخفض (كيلوباترا)",
+                unit: "عدد",
+                defaultRate: 4800,
+                spec: "بالعدد : توريد وتركيب مرحاض إفرنجى بصندوق طرد منخفض من الصيني بدش داخلى باللون المطلوب (كيلوباترا أو ما يماثله) بالمقعد المزدوج وبجميع مشتملاته وملحقاته وتشمل الفئة توريد وتركيب جميع وصلات الصرف لأقرب عمود صرف خارجى والتغذية بمواسير البولي بروبلين (بانجر أو ما يماثله) ومحبس الزاوية نوع ثقيل بقلب نحاس وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف وحسب العينات المعتمدة."
+            },
+            {
+                id: "REF-PLM-09",
+                category: "الأعمال الصحية والصرف والتغذية",
+                title: "توريد وتركيب حوض غسيل أيدي صيني (كيلوباترا) بالخلاط والمحبس",
+                unit: "عدد",
+                defaultRate: 3600,
+                spec: "بالعدد : توريد وتركيب حوض غسيل أيدى من الصيني (كيلوباترا أو ما يماثله) والسعر يشمل توريد خلاط (جولد أو ما يماثله) قنطرة مرتفعة وسيفون الصرف على أن يكون من النحاس ذو النوع الثقيل ومحبس الزاوية نوع ثقيل بقلب نحاس ووصلات النيكل ومحمل على السعر توريد وتركيب مواسير C.V.P.U قطر 1/2 و 1 بوصة لزوم صرف الحوض والتغذية بمواسير البولي بروبلين (بانجر أو ما يماثله) وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف وحسب العينات المعتمدة."
+            },
+
+            // --- 6. الأعمال الكهربائية ---
+            {
+                id: "REF-ELC-01",
+                category: "الأعمال الكهربائية",
+                title: "دائرة تغذية مخرج إنارة بسلك نحاس معزول (سويدي) داخل مواسير PVC",
+                unit: "عدد",
+                defaultRate: 620,
+                spec: "بالعدد : توريد وعمل دائرة لتغذية مخرج انارة بسلك نحاس معزول 2×2 مم2 (سويدي - كابلات أو ما يماثله) تمدد داخل مواسير بلاستيك PVC معتمدة قطر 16 مم2 (مصطفي محمود - علاء الدين او ما يماثله) وما يخصها من الدائرة العمومية 2×3 مم2 والدائرة تشمل (العلب - اللقم - الأوجه - الشاسيهات) (فينوس أو ما يماثله) وجميع الاكسسوارات مع اعتماد جميع العينات قبل التركيب مع نهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-ELC-02",
+                category: "الأعمال الكهربائية",
+                title: "دائرة تغذية مخرج بريزة كهرباء وبريزة قوى بسلك نحاس (سويدي)",
+                unit: "عدد",
+                defaultRate: 780,
+                spec: "بالعدد : توريد وعمل دائرة لتغذية مخرج بريزة كهرباء / بريزة قوى بسلك نحاس معزول 2×3 مم2 و 2×4 مم2 (سويدي - كابلات أو ما يماثله) تمدد داخل مواسير PVC معتمدة قطر 16 و 23 مم2 (مصطفي محمود - علاء الدين او ما يماثله) والمخرج يشمل (علب التوصيل - الشاسيهات - الأوجه - البرايز 2 طرف) (فينوس أو ما يماثله) مع اعتماد جميع العينات قبل التركيب وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-ELC-03",
+                category: "الأعمال الكهربائية",
+                title: "دائرة تغذية مخرج تكييف بسلك نحاس معزول 2×6 مم2 ومفتاح 32 أمبير",
+                unit: "عدد",
+                defaultRate: 1450,
+                spec: "بالعدد : توريد وعمل دائرة لتغذية مخرج تكييف بسلك نحاس معزول 2×6 مم2 (سويدي أو كابلات أو ما يماثله) تمدد داخل مواسير PVC معتمدة قطر 23 مم2 (مصطفي محمود - علاء الدين او ما يماثله) وذلك من اللوحة الرئيسية إلى مكان المخرج والدائرة تشمل العلب ومفاتيح التحكم 32 أمبير لفصل وتوصيل التكييفات من النوع المركب داخل علبة الماجيك من أجود الأصناف مع اعتماد جميع العينات قبل التركيب وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-ELC-04",
+                category: "الأعمال الكهربائية",
+                title: "كشاف إنارة 120 سم (2 لمبة ليد فينوس) شامل التركيب",
+                unit: "عدد",
+                defaultRate: 580,
+                spec: "بالعدد : توريد وتركيب كشاف إنارة (120 سم 2 لمبة) كامل بلمبات ليد على التيار (فينوس أو ما يماثله) ومحمل عليها كافة الاكسسوارات الازمة للتركيب مع اعتماد جميع العينات قبل التركيب وعمل كل ما يلزم لنهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-ELC-05",
+                category: "الأعمال الكهربائية",
+                title: "لوحة كهرباء عمومية / فرعية (24 خط) ABB أو شنيدر مدهونة إلكتروستاتيك",
+                unit: "عدد",
+                defaultRate: 12500,
+                spec: "بالعدد : توريد وتركيب وتوصيل لوحة كهرباء عمومية / فرعية (24 خط بالعمومي) (ABB أو شنيدر أو ما يماثله) من الصاج بسمك لا يقل عن 1.5 مم مدهون الكتروستاتيك بالمرأة الداخلية وتشتمل على القواطع العمومية والفرعية ماركة هاجر أو ABB ولمبات البيان والبارات النحاس والأرضي على أن يتم تقسيم الاحمال على الفازات الثلاثة مع نهو العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف وحسب العينة المعتمدة."
+            },
+
+            // --- 7. أعمال المباني والخرسانات ---
+            {
+                id: "REF-CIV-01",
+                category: "أعمال المباني والخرسانات",
+                title: "خرسانة عادية للدكات أسفل الأرضيات سمك 10 / 15 سم",
+                unit: "م²",
+                defaultRate: 210,
+                spec: "بالمتر المسطح : توريد وعمل خرسانة عادية للدكات أسفل الأرضيات سمك 10 سم / 15 سم مكونة من 250 كجم اسمنت بورتلاندى عادي + 0.8 م3 ركام متدرج كبير + 0.4 م3 رمل والفئة تشمل تجهيز الأرضية وعمل الدمك اللازم على طبقات على أن يتم العمل طبقا للمواصفات الفنية وأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-CIV-02",
+                category: "أعمال المباني والخرسانات",
+                title: "مباني طوب طفلي للحوائط الداخلية سمك 12 سم و 25 سم",
+                unit: "م²",
+                defaultRate: 290,
+                spec: "بالمتر المسطح : توريد وعمل مباني من الطوب الطفلي من عينة معتمدة لزوم الحوائط الداخلية بسمك 12 سم / 25 سم مقاس 25×12×6 سم والسعر يشمل التوريد واللصق الجيد بمونة الاسمنت والرمل بمحتوى لا يقل عن 300 كجم أسمنت مع غمر الطوب بالماء قبل التركيب وخلخلة اللحامات وكافة ما يلزم لنهو العمل طبقا لأصول الصناعة وتعليمات جهة الإشراف."
+            },
+            {
+                id: "REF-CIV-03",
+                category: "أعمال المباني والخرسانات",
+                title: "توريد وتركيب حجر كسر رخام لوزرة محيط المبنى بارتفاع 1 م",
+                unit: "م²",
+                defaultRate: 410,
+                spec: "بالمتر المسطح : توريد وتركيب حجر كسر رخام بارتفاع 1 م علي أن وذلك لمحيط المبنى بالكامل على أن تكون المونة بنسبة 250 كجم أسمنت / م3 رمل والسعر يشمل التوريد وكافة ما يلزم للتركيب مع نهو العمل طبقا لأصول الصناعة وتعليمات جهة الإشراف."
+            }
+        ];
+
+        // ربط سريع للبنود القياسية من قاعدة البيانات المرجعية لاستخدامها في التوليد التلقائي
+        const getSpecById = (id) => REFERENCE_SPECIFICATIONS_DB.find(item => item.id === id);
+
+        // بيانات تجريبية جاهزة للمعاينة الفورية بالتوصيف الفني الدقيق
+        const SAMPLE_BUILDINGS = [
+            {
+                id: "BLD-101",
+                code: "GOV-CAI-014",
+                name: "مبنى الإدارة العامة للشؤون الهندسية - مدينة نصر",
+                location: "القاهرة",
+                area: 650,
+                floors: 4,
+                date: "2026-12-10",
+                notes: "رصد صدأ في حديد تسليح أعمدة الدور الأرضي وتقشر الغطاء الخرساني مع هبوط بالمدخل.",
+                defects: {
+                    structural: true,
+                    wallCracks: true,
+                    roofInsulation: true,
+                    bathLeak: false,
+                    plumbingPipes: true,
+                    paint: true,
+                    plaster: true,
+                    doorsWindows: false
+                },
+                statusKey: "structural",
+                statusLabel: "تحتاج معاينة إنشائية تفصيلية",
+                priority: 1,
+                recommendation: "أولوية قصوى: إيقاف أي أعمال ترميم سطحية فوراً، وإجراء معاينة إنشائية تفصيلية واختبارات تحميل/كور لتحديد أسلوب التدعيم الإنشائي الأمثل.",
+                boq: [
+                    { name: "دراسة هندسية ومعاينة إنشائية تفصيلية واختبارات غير متلفة للعناصر الخرسانية المتضررة قبل البدء في أي أعمال تدعيم", unit: "مقطوعية", qty: 1, rate: 35000 },
+                    { name: getSpecById("REF-INS-01").spec, unit: "م²", qty: 650, rate: 165 },
+                    { name: getSpecById("REF-INS-02").spec, unit: "م²", qty: 650, rate: 280 },
+                    { name: getSpecById("REF-PLM-01").spec, unit: "م.ط", qty: 64, rate: 390 }
+                ]
+            },
+            {
+                id: "BLD-102",
+                code: "GOV-GIZ-082",
+                name: "مجمع الخدمات الإدارية - الدقي",
+                location: "الجيزة",
+                area: 520,
+                floors: 3,
+                date: "2026-12-12",
+                notes: "تسريب مياه واضح من حمامات الدور الثاني والثالث وتلف عزل السطح مما أثر على بياض الواجهة.",
+                defects: {
+                    structural: false,
+                    wallCracks: true,
+                    roofInsulation: true,
+                    bathLeak: true,
+                    plumbingPipes: true,
+                    paint: true,
+                    plaster: true,
+                    doorsWindows: false
+                },
+                statusKey: "urgent",
+                statusLabel: "حالة فنية عاجلة (مقايسات)",
+                priority: 2,
+                recommendation: "تدخل عاجل: البدء الفوري في تنفيذ مقايسة عزل السطح ودورات المياه واستبدال أعمدة الصرف لمنع وصول الرطوبة للعناصر الإنشائية.",
+                boq: [
+                    { name: getSpecById("REF-INS-01").spec, unit: "م²", qty: 520, rate: 165 },
+                    { name: getSpecById("REF-INS-02").spec, unit: "م²", qty: 520, rate: 280 },
+                    { name: getSpecById("REF-INS-03").spec, unit: "م²", qty: 520, rate: 195 },
+                    { name: getSpecById("REF-FLR-01").spec, unit: "م²", qty: 520, rate: 240 },
+                    { name: getSpecById("REF-PLM-06").spec, unit: "عدد", qty: 4, rate: 520 },
+                    { name: getSpecById("REF-FLR-02").spec, unit: "م²", qty: 48, rate: 340 },
+                    { name: getSpecById("REF-FLR-03").spec, unit: "م²", qty: 140, rate: 330 },
+                    { name: getSpecById("REF-PLM-04").spec, unit: "عدد", qty: 6, rate: 420 },
+                    { name: getSpecById("REF-PLM-01").spec, unit: "م.ط", qty: 48, rate: 390 },
+                    { name: getSpecById("REF-PLM-02").spec, unit: "م.ط", qty: 45, rate: 240 },
+                    { name: getSpecById("REF-PLT-01").spec, unit: "م²", qty: 310, rate: 190 },
+                    { name: getSpecById("REF-PLT-05").spec, unit: "م²", qty: 950, rate: 115 }
+                ]
+            },
+            {
+                id: "BLD-103",
+                code: "GOV-ALX-039",
+                name: "مبنى السجل الإداري والتوثيق - سموحة",
+                location: "الإسكندرية",
+                area: 400,
+                floors: 2,
+                date: "2026-12-14",
+                notes: "العناصر الإنشائية والأسطح ودورات المياه سليمة، ويوجد تقشر بالدهانات وتلف ببعض الشبابيك والأبواب.",
+                defects: {
+                    structural: false,
+                    wallCracks: false,
+                    roofInsulation: false,
+                    bathLeak: false,
+                    plumbingPipes: false,
+                    paint: true,
+                    plaster: true,
+                    doorsWindows: true
+                },
+                statusKey: "moderate",
+                statusLabel: "حالة فنية متوسطة",
+                priority: 3,
+                recommendation: "صيانة مجدولة: العيوب المرصودة لا تؤثر على سلامة المبنى الإنشائية، ويُوصى بتنفيذ مقايسة رفع كفاءة التشطيبات والنجارة والألوميتال.",
+                boq: [
+                    { name: getSpecById("REF-PLT-01").spec, unit: "م²", qty: 180, rate: 190 },
+                    { name: getSpecById("REF-PLT-03").spec, unit: "م²", qty: 120, rate: 125 },
+                    { name: getSpecById("REF-PLT-05").spec, unit: "م²", qty: 720, rate: 115 },
+                    { name: getSpecById("REF-WOD-01").spec, unit: "عدد", qty: 6, rate: 5400 },
+                    { name: getSpecById("REF-WOD-02").spec, unit: "م²", qty: 18, rate: 2650 }
+                ]
+            },
+            {
+                id: "BLD-104",
+                code: "GOV-MAN-019",
+                name: "مركز التدريب والتطوير الإداري - المنصورة",
+                location: "الدقهلية",
+                area: 480,
+                floors: 3,
+                date: "2026-12-15",
+                notes: "تم تطوير المبنى مؤخراً، وجميع الأنظمة والعزل والواجهات بحالة ممتازة.",
+                defects: {
+                    structural: false,
+                    wallCracks: false,
+                    roofInsulation: false,
+                    bathLeak: false,
+                    plumbingPipes: false,
+                    paint: false,
+                    plaster: false,
+                    doorsWindows: false
+                },
+                statusKey: "good",
+                statusLabel: "حالة فنية جيدة",
+                priority: 4,
+                recommendation: "لا يحتاج إلى أي تدخل علاجي في الوقت الحالي. يُدرج ضمن برنامج الصيانة الوقائية الدورية والمعاينة السنوية البسيطة.",
+                boq: []
+            }
+        ];
+
+        // =========================================================================
+        // 2. حالة التطبيق (Application State)
+        // =========================================================================
+        let buildingsList = [];
+        let dashboardSource = "project"; // 'project' أو 'reference'
+        let currentRecordsFilter = "all";
+        let currentCatalogCategory = "all";
+        let liveBoqItems = [];
+        let currentLiveClassification = null;
+        let doughnutChartInstance = null;
+        let barChartInstance = null;
+
+        // تحميل البيانات عند التشغيل
+        function initApp() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    buildingsList = JSON.parse(saved);
+                } catch (e) {
+                    buildingsList = [...SAMPLE_BUILDINGS];
+                }
+            } else {
+                buildingsList = [...SAMPLE_BUILDINGS];
+                saveBuildingsToStorage();
+            }
+
+            runLiveClassification();
+            updateAllViews();
+            renderReferenceCatalog();
+            lucide.createIcons();
+        }
+
+        function saveBuildingsToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(buildingsList));
+        }
+
+        // =========================================================================
+        // 3. محرك التصنيف التلقائي الذكي وتوليد المقايسات (Smart Engine)
+        // =========================================================================
+        function runLiveClassification() {
+            const area = parseFloat(document.getElementById("bld-area").value) || 300;
+            const floors = parseInt(document.getElementById("bld-floors").value) || 1;
+
+            const defects = {
+                structural: document.getElementById("chk-structural").checked,
+                wallCracks: document.getElementById("chk-wall-cracks").checked,
+                roofInsulation: document.getElementById("chk-roof-insulation").checked,
+                bathLeak: document.getElementById("chk-bath-leak").checked,
+                plumbingPipes: document.getElementById("chk-plumbing-pipes").checked,
+                paint: document.getElementById("chk-paint").checked,
+                plaster: document.getElementById("chk-plaster").checked,
+                doorsWindows: document.getElementById("chk-doors-windows").checked
+            };
+
+            const hasUrgentNonStructural = defects.wallCracks || defects.roofInsulation || defects.bathLeak || defects.plumbingPipes;
+            const hasModerate = defects.paint || defects.plaster || defects.doorsWindows;
+
+            let result = {};
+
+            // منطق التصنيف الصارم حسب PDF
+            if (defects.structural) {
+                result = {
+                    statusKey: "structural",
+                    statusLabel: "مباني تحتاج إلى معاينة إنشائية تفصيلية",
+                    priority: 1,
+                    badgeText: "أولوية قصوى (1)",
+                    recommendation: "تحذير هندسي: يوجد تضرر واضح في العناصر الإنشائية. يُوقف التدخل السطحي وتُجرى معاينة إنشائية تفصيلية لتحديد الأسلوب الأمثل للتدعيم قبل أي أعمال تشطيب.",
+                    cardClass: "border-red-700 bg-red-50",
+                    titleClass: "text-red-900",
+                    recClass: "text-red-800",
+                    badgeClass: "bg-red-700 text-white"
+                };
+            } else if (hasUrgentNonStructural) {
+                result = {
+                    statusKey: "urgent",
+                    statusLabel: "مباني حالة فنية عاجلة (تستلزم مقايسات)",
+                    priority: 2,
+                    badgeText: "أولوية عاجلة (2)",
+                    recommendation: "تدخل عاجل: لا يوجد تضرر إنشائي ظاهر، وتُعد مقايسة تفصيلية بتوصيف وكميات بنود العزل والصرف ومعالجة الشروخ لمنع تدهور العناصر الإنشائية.",
+                    cardClass: "border-orange-500 bg-orange-50",
+                    titleClass: "text-orange-900",
+                    recClass: "text-orange-800",
+                    badgeClass: "bg-orange-600 text-white"
+                };
+            } else if (hasModerate) {
+                result = {
+                    statusKey: "moderate",
+                    statusLabel: "مباني حالة فنية متوسطة",
+                    priority: 3,
+                    badgeText: "أولوية متوسطة (3)",
+                    recommendation: "صيانة مجدولة: العيوب المرصودة (دهانات / محارة / أبواب وشبابيك) لا تؤثر على سلامة المبنى، وتُدرج ضمن مقايسات الصيانة المجدولة.",
+                    cardClass: "border-amber-400 bg-amber-50",
+                    titleClass: "text-amber-900",
+                    recClass: "text-amber-800",
+                    badgeClass: "bg-amber-500 text-white"
+                };
+            } else {
+                result = {
+                    statusKey: "good",
+                    statusLabel: "مباني حالة فنية جيدة",
+                    priority: 4,
+                    badgeText: "صيانة وقائية (4)",
+                    recommendation: "حالة سليمة: لا يحتاج المبنى إلى أي تدخل علاجي في الوقت الحالي، ويُكتفى بإدراجه في خطة المعاينة الدورية السنوية والصيانة الوقائية.",
+                    cardClass: "border-emerald-600 bg-emerald-50",
+                    titleClass: "text-emerald-900",
+                    recClass: "text-emerald-800",
+                    badgeClass: "bg-emerald-600 text-white"
+                };
+            }
+
+            currentLiveClassification = { ...result, defects };
+
+            // تحديث بطاقة النتيجة الفورية
+            const card = document.getElementById("live-result-card");
+            card.className = `rounded-2xl p-6 shadow-md border-2 transition-all duration-300 ${result.cardClass}`;
+            
+            const badge = document.getElementById("live-priority-badge");
+            badge.className = `text-xs font-black px-3 py-1 rounded-full ${result.badgeClass}`;
+            badge.textContent = result.badgeText;
+
+            const title = document.getElementById("live-status-title");
+            title.className = `font-black text-xl mt-2 ${result.titleClass}`;
+            title.textContent = result.statusLabel;
+
+            const rec = document.getElementById("live-status-rec");
+            rec.className = `text-xs sm:text-sm mt-2 leading-relaxed font-medium ${result.recClass}`;
+            rec.textContent = result.recommendation;
+
+            // توليد بنود المقايسة التلقائية بناءً على العيوب والمساحة وعدد الأدوار
+            generateAutoBOQ(defects, area, floors);
+        }
+
+        function generateAutoBOQ(defects, area, floors) {
+            const items = [];
+            const estBaths = Math.max(2, floors * 2);
+            const estBathFloorArea = estBaths * 8; // متوسط 8 م2 للحمام الواحد
+            const estBathWallArea = estBaths * 22; // متوسط 22 م2 حوائط سيراميك للحمام الواحد
+
+            // 1. التضرر الإنشائي
+            if (defects.structural) {
+                items.push({
+                    name: "دراسة هندسية ومعاينة إنشائية تفصيلية واختبارات تحميل/كور للعناصر الإنشائية المتضررة لتحديد أسلوب التدعيم الأمثل قبل أي أعمال ترميم",
+                    unit: "مقطوعية",
+                    qty: 1,
+                    rate: 35000
+                });
+            }
+
+            // 2. تلف بلاط السطح وطبقات العزل أسفله (5 بنود متكاملة من المقايسة المرجعية)
+            if (defects.roofInsulation) {
+                const s1 = getSpecById("REF-INS-01"); // خرسانة الميول
+                const s2 = getSpecById("REF-INS-02"); // عزل الرطوبة PVC 4مم
+                const s3 = getSpecById("REF-INS-03"); // عزل الحرارة استريوبورد 5سم
+                const s4 = getSpecById("REF-FLR-01"); // بلاط موزايكو 30x30x3 سم
+                const s5 = getSpecById("REF-PLM-06"); // جرجوري 4 بوصة كاسل
+
+                items.push(
+                    { name: s1.spec, unit: s1.unit, qty: Math.round(area), rate: s1.defaultRate },
+                    { name: s2.spec, unit: s2.unit, qty: Math.round(area), rate: s2.defaultRate },
+                    { name: s3.spec, unit: s3.unit, qty: Math.round(area), rate: s3.defaultRate },
+                    { name: s4.spec, unit: s4.unit, qty: Math.round(area), rate: s4.defaultRate },
+                    { name: s5.spec, unit: s5.unit, qty: Math.max(2, Math.ceil(area / 120)), rate: s5.defaultRate }
+                );
+            }
+
+            // 3. تلف طبقات العزل بدورات المياه، مع أثر لتسريب المياه في الأسقف (4 بنود متكاملة)
+            if (defects.bathLeak) {
+                const b1 = getSpecById("REF-INS-02"); // عزل الرطوبة PVC 4مم لدورات المياه
+                const b2 = getSpecById("REF-FLR-02"); // سيراميك أرضيات بالسيتوفيل والوزرة
+                const b3 = getSpecById("REF-FLR-03"); // سيراميك حوائط وزوايا بلاستيك
+                const b4 = getSpecById("REF-PLM-04"); // سيفون أرضية UPVC 2 بوصة بغطاء استانلس 20x20
+
+                // تجنب تكرار إضافة بند العزل إذا كان مضافاً بالفعل للسطح، أو إضافته بمساحة الحمامات
+                items.push(
+                    { name: b1.spec, unit: b1.unit, qty: estBathFloorArea, rate: b1.defaultRate },
+                    { name: b2.spec, unit: b2.unit, qty: estBathFloorArea, rate: b2.defaultRate },
+                    { name: b3.spec, unit: b3.unit, qty: estBathWallArea, rate: b3.defaultRate },
+                    { name: b4.spec, unit: b4.unit, qty: estBaths, rate: b4.defaultRate }
+                );
+            }
+
+            // 4. تلف أعمدة الصرف والتغذية الرئيسية (4 بنود متكاملة)
+            if (defects.plumbingPipes) {
+                const p1 = getSpecById("REF-PLM-01"); // مواسير صرف CVVU بالجوان وأقفزة
+                const p2 = getSpecById("REF-PLM-02"); // مواسير تغذية بولي بروبلين بانجر
+                const p3 = getSpecById("REF-PLM-03"); // محابس بولي بروبلين دفن 32 مم
+                const p4 = getSpecById("REF-PLM-05"); // جاليتراب 30x30 بلاستيك كاسل
+
+                const estPipesLength = Math.round(floors * 3.5 * 4);
+                items.push(
+                    { name: p1.spec, unit: p1.unit, qty: estPipesLength, rate: p1.defaultRate },
+                    { name: p2.spec, unit: p2.unit, qty: estPipesLength, rate: p2.defaultRate },
+                    { name: p3.spec, unit: p3.unit, qty: estBaths, rate: p3.defaultRate },
+                    { name: p4.spec, unit: p4.unit, qty: Math.max(2, Math.ceil(floors)), rate: p4.defaultRate }
+                );
+            }
+
+            // 5. شروخ واضحة في الحوائط (غير إنشائية) أو مشكلات في بياض المحارة
+            if (defects.wallCracks || defects.plaster) {
+                const pl1 = getSpecById("REF-PLT-01"); // بياض تخشين وبطانة بمادة إيبوكسية (أديبوند)
+                const estPlasterArea = defects.plaster
+                    ? Math.round(area * floors * 0.35)
+                    : Math.round(area * floors * 0.12);
+
+                items.push({
+                    name: pl1.spec,
+                    unit: pl1.unit,
+                    qty: estPlasterArea,
+                    rate: pl1.defaultRate
+                });
+
+                if (defects.plaster) {
+                    const pl2 = getSpecById("REF-PLT-03"); // بياض كيماكزيت ضهارة للأسقف
+                    items.push({
+                        name: pl2.spec,
+                        unit: pl2.unit,
+                        qty: Math.round(area * floors * 0.25),
+                        rate: pl2.defaultRate
+                    });
+                }
+            }
+
+            // 6. تلف دهانات الحوائط (بند البلاستيك نصف لامع + بند اللاكيه لأسقف الحمامات والمطابخ)
+            if (defects.paint) {
+                const pt1 = getSpecById("REF-PLT-05"); // دهانات بلاستيك نصف لامع سايبس 3 سكينة معجون
+                const pt2 = getSpecById("REF-PLT-06"); // دهانات لاكيه لأسقف دورات المياه والمطابخ
+
+                items.push(
+                    { name: pt1.spec, unit: pt1.unit, qty: Math.round(area * floors * 1.1), rate: pt1.defaultRate },
+                    { name: pt2.spec, unit: pt2.unit, qty: estBathFloorArea, rate: pt2.defaultRate }
+                );
+            }
+
+            // 7. مشكلات في أعمال الأبواب والشبابيك (باب خشب موسكي + شبابيك ألوميتال PS)
+            if (defects.doorsWindows) {
+                const dw1 = getSpecById("REF-WOD-01"); // باب تجليد أبلاكاج خشب موسكي 2 بوصة
+                const dw2 = getSpecById("REF-WOD-02"); // شبابيك وأبواب ألوميتال PS صغير زجاج 6 مم
+
+                const estDoorsCount = Math.max(2, floors * 2);
+                const estWindowsArea = Math.max(6, floors * 6);
+                items.push(
+                    { name: dw1.spec, unit: dw1.unit, qty: estDoorsCount, rate: dw1.defaultRate },
+                    { name: dw2.spec, unit: dw2.unit, qty: estWindowsArea, rate: dw2.defaultRate }
+                );
+            }
+
+            liveBoqItems = items;
+            renderLiveBOQTable();
+        }
+
+        function renderLiveBOQTable() {
+            const container = document.getElementById("live-boq-container");
+            const totalEl = document.getElementById("live-boq-total");
+
+            if (liveBoqItems.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 text-slate-500">
+                        <i data-lucide="check-circle" class="w-8 h-8 text-emerald-500 mx-auto mb-2"></i>
+                        <p class="text-xs font-bold text-slate-700">لا توجد بنود مقايسة علاجية مطلوبة</p>
+                        <p class="text-[11px] mt-1">حدد العيوب في قائمة الفحص لتوليد بنود المقايسة بالمواصفات القياسية أو أضف من الدليل المرجعي.</p>
+                    </div>
+                `;
+                totalEl.textContent = "0";
+                lucide.createIcons();
+                return;
+            }
+
+            let grandTotal = 0;
+            let html = `<div class="space-y-3 max-h-[430px] overflow-y-auto pl-1">`;
+
+            liveBoqItems.forEach((item, idx) => {
+                const rowTotal = Math.round((item.qty || 0) * (item.rate || 0));
+                grandTotal += rowTotal;
+
+                html += `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 relative">
+                        <div class="flex items-start justify-between gap-2">
+                            <textarea rows="3" onchange="updateBoqField(${idx}, 'name', this.value)" class="w-full text-[11px] leading-relaxed font-semibold text-slate-800 bg-white p-2 rounded-lg border border-slate-200 focus:border-blue-500 outline-none">${item.name}</textarea>
+                            <button type="button" onclick="removeBoqRow(${idx})" class="text-slate-400 hover:text-red-600 p-1 flex-shrink-0" title="حذف البند">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 items-center text-[11px]">
+                            <div>
+                                <span class="text-slate-500 block">الكمية (${item.unit})</span>
+                                <input type="number" min="0" step="any" value="${item.qty}" oninput="updateBoqField(${idx}, 'qty', parseFloat(this.value)||0)" class="w-full mt-0.5 px-2 py-1 rounded-lg bg-white border border-slate-300 font-bold text-slate-900">
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block">سعر الوحدة (ج.م)</span>
+                                <input type="number" min="0" step="any" value="${item.rate}" oninput="updateBoqField(${idx}, 'rate', parseFloat(this.value)||0)" class="w-full mt-0.5 px-2 py-1 rounded-lg bg-white border border-slate-300 font-bold text-slate-900">
+                            </div>
+                            <div class="text-left">
+                                <span class="text-slate-500 block">الإجمالي</span>
+                                <span class="font-extrabold text-xs text-blue-700 block mt-1">${formatCurrency(rowTotal)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+            container.innerHTML = html;
+            totalEl.textContent = formatCurrency(grandTotal);
+            lucide.createIcons();
+        }
+
+        function updateBoqField(index, field, value) {
+            if (liveBoqItems[index]) {
+                liveBoqItems[index][field] = value;
+                renderLiveBOQTable();
+            }
+        }
+
+        function addCustomBoqRow() {
+            liveBoqItems.push({
+                name: "بند أعمال صيانة / ترميم إضافي",
+                unit: "مقطوعية",
+                qty: 1,
+                rate: 5000
+            });
+            renderLiveBOQTable();
+        }
+
+        function removeBoqRow(index) {
+            liveBoqItems.splice(index, 1);
+            renderLiveBOQTable();
+        }
+
+        // =========================================================================
+        // 8. دليل توصيف البنود المرجعي (Reference Specifications Catalog)
+        // =========================================================================
+        function setCatalogCategory(category) {
+            currentCatalogCategory = category;
+            document.querySelectorAll(".cat-filter-btn").forEach(btn => {
+                if (btn.dataset.cat === category) {
+                    btn.className = "cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-navy-900 text-white transition";
+                } else {
+                    btn.className = "cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition";
+                }
+            });
+            renderReferenceCatalog();
+        }
+
+        function updateCatalogTargetDropdown() {
+            const select = document.getElementById("catalog-target-building");
+            if (!select) return;
+            const currentVal = select.value;
+            let options = `<option value="live">نموذج المعاينة المفتوح حالياً (BOQ)</option>`;
+            buildingsList.forEach(b => {
+                options += `<option value="${b.id}">${b.code} - ${b.name}</option>`;
+            });
+            select.innerHTML = options;
+            if ([...select.options].some(o => o.value === currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function renderReferenceCatalog() {
+            updateCatalogTargetDropdown();
+            const grid = document.getElementById("catalog-items-grid");
+            const search = (document.getElementById("catalog-search")?.value || "").toLowerCase().trim();
+            document.getElementById("cat-count-all").textContent = REFERENCE_SPECIFICATIONS_DB.length;
+
+            let filtered = REFERENCE_SPECIFICATIONS_DB;
+            if (currentCatalogCategory !== "all") {
+                filtered = filtered.filter(item => item.category === currentCatalogCategory);
+            }
+            if (search) {
+                filtered = filtered.filter(item =>
+                    item.title.toLowerCase().includes(search) ||
+                    item.spec.toLowerCase().includes(search) ||
+                    item.category.toLowerCase().includes(search)
+                );
+            }
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white p-12 rounded-2xl border border-slate-200 text-center text-slate-500">
+                        لا توجد بنود مطابقة لكلمة البحث في الدليل المرجعي.
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => `
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 text-[11px] font-extrabold">
+                                ${item.category}
+                            </span>
+                            <div class="flex items-center gap-2 text-xs">
+                                <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold">الوحدة: ${item.unit}</span>
+                                <span class="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold">السعر الاسترشادي: ${formatCurrency(item.defaultRate)} ج.م</span>
+                            </div>
+                        </div>
+
+                        <h3 class="font-extrabold text-base text-navy-900">${item.title}</h3>
+
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 leading-relaxed">
+                            <span class="block text-[10px] font-extrabold text-slate-400 mb-1">نص التوصيف الفني المعتمد (بدون كميات):</span>
+                            ${item.spec}
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                        <button type="button" onclick="copySpecText('${item.id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            نسخ التوصيف الفني
+                        </button>
+                        <button type="button" onclick="addCatalogItemToTarget('${item.id}')" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-blue-600 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                            إدراج في المقايسة
+                        </button>
+                    </div>
+                </div>
+            `).join("");
+
+            lucide.createIcons();
+        }
+
+        function copySpecText(specId) {
+            const item = getSpecById(specId);
+            if (!item) return;
+            const textArea = document.createElement("textarea");
+            textArea.value = item.spec;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand("copy");
+            document.body.removeChild(textArea);
+            showToast(`تم نسخ التوصيف الفني لبند: ${item.title}`);
+        }
+
+        function addCatalogItemToTarget(specId) {
+            const item = getSpecById(specId);
+            if (!item) return;
+
+            const target = document.getElementById("catalog-target-building").value;
+            const newRow = {
+                name: item.spec,
+                unit: item.unit,
+                qty: 1,
+                rate: item.defaultRate
+            };
+
+            if (target === "live") {
+                liveBoqItems.push(newRow);
+                renderLiveBOQTable();
+                switchTab("inspection");
+                showToast(`تم إدراج "${item.title}" في مقايسة المعاينة الحالية`);
+            } else {
+                const bld = buildingsList.find(b => b.id === target);
+                if (bld) {
+                    if (!bld.boq) bld.boq = [];
+                    bld.boq.push(newRow);
+                    saveBuildingsToStorage();
+                    updateAllViews();
+                    showToast(`تمت إضافة "${item.title}" إلى مقايسة: ${bld.name}`);
+                }
+            }
+        }
+
+        // =========================================================================
+        // 9. أدوات مساعدة والتنقل (Navigation & Helpers)
+        // =========================================================================
+        function switchTab(tabName) {
+            const views = ["dashboard", "inspection", "records", "catalog", "methodology"];
+            views.forEach(v => {
+                const viewEl = document.getElementById(`view-${v}`);
+                const btnEl = document.getElementById(`tab-btn-${v}`);
+                if (v === tabName) {
+                    viewEl.classList.remove("hidden");
+                    btnEl.className = "tab-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white transition flex items-center gap-2 whitespace-nowrap";
+                } else {
+                    viewEl.classList.add("hidden");
+                    btnEl.className = "tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-2 whitespace-nowrap";
+                }
+            });
+            if (tabName === "dashboard") updateDashboard();
+            if (tabName === "records") renderRecordsTable();
+            if (tabName === "catalog") renderReferenceCatalog();
+            lucide.createIcons();
+        }
+
+        function updateAllViews() {
+            updateDashboard();
+            renderRecordsTable();
+            updateCatalogTargetDropdown();
+        }
+
+            saveBuildingsToStorage();
+            resetInspectionForm();
+            updateAllViews();
+            switchTab("records");
+        }
+
+        function editBuilding(id) {
+            const bld = buildingsList.find(b => b.id === id);
+            if (!bld) return;
+
+            document.getElementById("editing-building-id").value = bld.id;
+            document.getElementById("bld-name").value = bld.name;
+            document.getElementById("bld-code").value = bld.code;
+            document.getElementById("bld-location").value = bld.location;
+            document.getElementById("bld-area").value = bld.area;
+            document.getElementById("bld-floors").value = bld.floors;
+            document.getElementById("bld-notes").value = bld.notes || "";
+
+            document.getElementById("chk-structural").checked = !!bld.defects.structural;
+            document.getElementById("chk-wall-cracks").checked = !!bld.defects.wallCracks;
+            document.getElementById("chk-roof-insulation").checked = !!bld.defects.roofInsulation;
+            document.getElementById("chk-bath-leak").checked = !!bld.defects.bathLeak;
+            document.getElementById("chk-plumbing-pipes").checked = !!bld.defects.plumbingPipes;
+            document.getElementById("chk-paint").checked = !!bld.defects.paint;
+            document.getElementById("chk-plaster").checked = !!bld.defects.plaster;
+            document.getElementById("chk-doors-windows").checked = !!bld.defects.doorsWindows;
+
+            runLiveClassification();
+            // استعادة بنود المقايسة المحفوظة للمبنى
+            liveBoqItems = JSON.parse(JSON.stringify(bld.boq || []));
+            renderLiveBOQTable();
+
+            switchTab("inspection");
+            showToast("تم تحميل بيانات المبنى للتعديل");
+        }
+
+        function deleteBuilding(id) {
+            buildingsList = buildingsList.filter(b => b.id !== id);
+            saveBuildingsToStorage();
+            updateAllViews();
+            showToast("تم حذف سجل المبنى");
+        }
+
+        function resetInspectionForm() {
+            document.getElementById("inspection-form").reset();
+            document.getElementById("editing-building-id").value = "";
+            document.getElementById("bld-area").value = 400;
+            document.getElementById("bld-floors").value = 3;
+            runLiveClassification();
+        }
+
+        // =========================================================================
+        // 5. تحديث لوحة التحكم والرسوم البيانية (Dashboard & Charts)
+        // =========================================================================
+        function setDashboardDataSource(source) {
+            dashboardSource = source;
+            const btnProj = document.getElementById("btn-source-project");
+            const btnRef = document.getElementById("btn-source-reference");
+            const desc = document.getElementById("dashboard-mode-desc");
+
+            if (source === "project") {
+                btnProj.className = "px-4 py-2 rounded-lg text-xs font-bold bg-navy-900 text-white shadow-sm transition";
+                btnRef.className = "px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-navy-900 transition";
+                desc.textContent = "عرض البيانات الحية لسجل مباني المشروع الحالي مع مقارنة بالنسب المرجعية للدراسة الميدانية (500 مبنى).";
+            } else {
+                btnRef.className = "px-4 py-2 rounded-lg text-xs font-bold bg-navy-900 text-white shadow-sm transition";
+                btnProj.className = "px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-navy-900 transition";
+                desc.textContent = "عرض التوزيع المرجعي الميداني الكامل لـ 500 مبنى إداري حكومي وفق الدراسة الهندسية المعتمدة.";
+            }
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            // حساب إحصائيات المشروع الحالي
+            const projCounts = {
+                total: buildingsList.length,
+                structural: buildingsList.filter(b => b.statusKey === "structural").length,
+                urgent: buildingsList.filter(b => b.statusKey === "urgent").length,
+                moderate: buildingsList.filter(b => b.statusKey === "moderate").length,
+                good: buildingsList.filter(b => b.statusKey === "good").length
+            };
+
+            document.getElementById("toggle-proj-count").textContent = projCounts.total;
+            document.getElementById("nav-records-count").textContent = projCounts.total;
+
+            // اختيار مصدر العرض للبطاقات والرسم الدائري
+            const activeStats = dashboardSource === "project" ? projCounts : REFERENCE_STUDY_STATS;
+            const total = activeStats.total || 0;
+
+            const calcPct = (val) => total > 0 ? Math.round((val / total) * 100) + "%" : "0%";
+
+            document.getElementById("kpi-structural-count").textContent = activeStats.structural;
+            document.getElementById("kpi-structural-pct").textContent = calcPct(activeStats.structural);
+
+            document.getElementById("kpi-urgent-count").textContent = activeStats.urgent;
+            document.getElementById("kpi-urgent-pct").textContent = calcPct(activeStats.urgent);
+
+            document.getElementById("kpi-moderate-count").textContent = activeStats.moderate;
+            document.getElementById("kpi-moderate-pct").textContent = calcPct(activeStats.moderate);
+
+            document.getElementById("kpi-good-count").textContent = activeStats.good;
+            document.getElementById("kpi-good-pct").textContent = calcPct(activeStats.good);
+
+            document.getElementById("chart-total-badge").textContent = `الإجمالي: ${total} مبنى`;
+
+            // حساب الميزانيات التقديرية للمشروع الحالي حسب الأولوية
+            let urgentBudget = 0;
+            let moderateBudget = 0;
+            let structuralBoqBudget = 0;
+            let moistureAffectedCount = 0;
+
+            buildingsList.forEach(b => {
+                const bTotal = (b.boq || []).reduce((sum, item) => sum + ((item.qty || 0) * (item.rate || 0)), 0);
+                if (b.statusKey === "urgent") urgentBudget += bTotal;
+                else if (b.statusKey === "moderate") moderateBudget += bTotal;
+                else if (b.statusKey === "structural") structuralBoqBudget += bTotal;
+
+                if (b.defects && (b.defects.roofInsulation || b.defects.bathLeak || b.defects.plumbingPipes)) {
+                    moistureAffectedCount++;
+                }
+            });
+
+            const grandBudget = urgentBudget + moderateBudget + structuralBoqBudget;
+            document.getElementById("total-budget-display").textContent = formatCurrency(grandBudget);
+            document.getElementById("budget-urgent").textContent = formatCurrency(urgentBudget) + " ج.م";
+            document.getElementById("budget-moderate").textContent = formatCurrency(moderateBudget) + " ج.م";
+            
+            const moistureRate = projCounts.total > 0 ? Math.round((moistureAffectedCount / projCounts.total) * 100) : 0;
+            document.getElementById("moisture-defect-rate").textContent = `${moistureRate}% من مباني السجل`;
+
+            renderCharts(activeStats, projCounts);
+        }
+
+        function renderCharts(activeStats, projCounts) {
+            const ctxDoughnut = document.getElementById("statusDoughnutChart").getContext("2d");
+            const ctxBar = document.getElementById("comparisonBarChart").getContext("2d");
+
+            if (doughnutChartInstance) doughnutChartInstance.destroy();
+            if (barChartInstance) barChartInstance.destroy();
+
+            const labels = [
+                "معاينة إنشائية",
+                "حالة عاجلة (مقايسات)",
+                "حالة متوسطة",
+                "حالة جيدة"
+            ];
+
+            const colors = ["#B91C1C", "#F97316", "#FBBF24", "#059669"];
+
+            doughnutChartInstance = new Chart(ctxDoughnut, {
+                type: "doughnut",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: [
+                            activeStats.structural,
+                            activeStats.urgent,
+                            activeStats.moderate,
+                            activeStats.good
+                        ],
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: "#ffffff"
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: {
+                                font: { family: "Cairo", size: 11, weight: "bold" },
+                                padding: 10
+                            }
+                        }
+                    },
+                    cutout: "62%"
+                }
+            });
+
+            // رسم بياني مقارن للنسب المئوية (المشروع الحالي مقابل الدراسة المرجعية 500 مبنى)
+            const pTotal = projCounts.total || 1;
+            const projPcts = projCounts.total > 0 ? [
+                Math.round((projCounts.structural / pTotal) * 100),
+                Math.round((projCounts.urgent / pTotal) * 100),
+                Math.round((projCounts.moderate / pTotal) * 100),
+                Math.round((projCounts.good / pTotal) * 100)
+            ] : [0, 0, 0, 0];
+
+            barChartInstance = new Chart(ctxBar, {
+                type: "bar",
+                data: {
+                    labels: ["إنشائي", "عاجل", "متوسط", "جيد"],
+                    datasets: [
+                        {
+                            label: "الدراسة المرجعية (%)",
+                            data: [10, 40, 30, 20],
+                            backgroundColor: "#94A3B8",
+                            borderRadius: 6
+                        },
+                        {
+                            label: "سجل المشروع (%)",
+                            data: projPcts,
+                            backgroundColor: "#2563EB",
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { font: { family: "Cairo", size: 10 } }
+                        },
+                        x: {
+                            ticks: { font: { family: "Cairo", size: 11, weight: "bold" } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: { font: { family: "Cairo", size: 10, weight: "bold" } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 6. عرض جدول السجلات والتقرير التفصيلي (Records & Report Modal)
+        // =========================================================================
+        function setRecordsFilter(filter) {
+            currentRecordsFilter = filter;
+            document.querySelectorAll(".rec-filter-btn").forEach(btn => {
+                if (btn.dataset.rfilter === filter) {
+                    btn.classList.add("ring-2", "ring-offset-1", "ring-blue-600");
+                } else {
+                    btn.classList.remove("ring-2", "ring-offset-1", "ring-blue-600");
+                }
+            });
+            renderRecordsTable();
+        }
+
+        function filterAndGoToRecords(filterKey) {
+            switchTab("records");
+            setRecordsFilter(filterKey);
+        }
+
+        function renderRecordsTable() {
+            const tbody = document.getElementById("records-table-body");
+            const searchQuery = (document.getElementById("records-search").value || "").toLowerCase().trim();
+
+            // تحديث عدادات الفلترة
+            document.getElementById("fcount-all").textContent = buildingsList.length;
+            document.getElementById("fcount-structural").textContent = buildingsList.filter(b => b.statusKey === "structural").length;
+            document.getElementById("fcount-urgent").textContent = buildingsList.filter(b => b.statusKey === "urgent").length;
+            document.getElementById("fcount-moderate").textContent = buildingsList.filter(b => b.statusKey === "moderate").length;
+            document.getElementById("fcount-good").textContent = buildingsList.filter(b => b.statusKey === "good").length;
+
+            // ترتيب حسب الأولوية (1 إلى 4)
+            let filtered = [...buildingsList].sort((a, b) => a.priority - b.priority);
+
+            if (currentRecordsFilter !== "all") {
+                filtered = filtered.filter(b => b.statusKey === currentRecordsFilter);
+            }
+
+            if (searchQuery) {
+                filtered = filtered.filter(b =>
+                    b.name.toLowerCase().includes(searchQuery) ||
+                    b.code.toLowerCase().includes(searchQuery) ||
+                    b.location.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-12 text-center text-slate-500">
+                            لا توجد سجلات مباني مطابقة لخيارات البحث أو التصفية الحالية.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(bld => {
+                const totalCost = (bld.boq || []).reduce((sum, item) => sum + ((item.qty || 0) * (item.rate || 0)), 0);
+                const badgeStyle = getStatusBadgeStyle(bld.statusKey);
+                const defectTags = getDefectLabels(bld.defects);
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-4 px-4 font-bold text-navy-900 whitespace-nowrap">${bld.code}</td>
+                        <td class="py-4 px-4">
+                            <div class="font-bold text-slate-900">${bld.name}</div>
+                            <div class="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                                <i data-lucide="map-pin" class="w-3 h-3 text-blue-600"></i>
+                                ${bld.location}
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-xs font-semibold text-slate-600 whitespace-nowrap">
+                            ${bld.area} م² • ${bld.floors} أدوار
+                        </td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="px-3 py-1 rounded-full text-xs font-extrabold ${badgeStyle}">
+                                ${bld.statusLabel}
+                            </span>
+                        </td>
+                        <td class="py-4 px-4 max-w-xs">
+                            <div class="flex flex-wrap gap-1">
+                                ${defectTags.length > 0 
+                                    ? defectTags.map(t => `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">${t}</span>`).join("")
+                                    : `<span class="text-[11px] text-emerald-700 font-semibold">لا توجد عيوب</span>`
+                                }
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 font-extrabold text-blue-700 whitespace-nowrap">
+                            ${totalCost > 0 ? formatCurrency(totalCost) + " ج.م" : "—"}
+                        </td>
+                        <td class="py-4 px-4 text-center whitespace-nowrap">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button onclick="openBuildingReport('${bld.id}')" class="px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-blue-600 text-white text-xs font-bold transition flex items-center gap-1" title="عرض وطباعة التقرير والمقايسة">
+                                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                    التقرير
+                                </button>
+                                <button onclick="editBuilding('${bld.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-800 transition" title="تعديل">
+                                    <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="deleteBuilding('${bld.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-red-100 text-slate-700 hover:text-red-700 transition" title="حذف">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+
+            lucide.createIcons();
+        }
+
+        function openBuildingReport(id) {
+            const bld = buildingsList.find(b => b.id === id);
+            if (!bld) return;
+
+            document.getElementById("rep-bld-name").textContent = bld.name;
+            document.getElementById("rep-bld-meta").textContent = `الموقع: ${bld.location} | مسطح الدور: ${bld.area} م² | عدد الأدوار: ${bld.floors}`;
+            document.getElementById("rep-date").textContent = bld.date || new Date().toISOString().slice(0, 10);
+            document.getElementById("rep-code").textContent = bld.code;
+
+            const banner = document.getElementById("rep-status-banner");
+            const badgeStyle = getStatusBadgeStyle(bld.statusKey);
+            banner.className = `p-5 rounded-2xl border-2 ${getReportBannerBorder(bld.statusKey)}`;
+            
+            document.getElementById("rep-status-label").textContent = `التصنيف الفني: ${bld.statusLabel}`;
+            const prioEl = document.getElementById("rep-priority-label");
+            prioEl.className = `px-3 py-1 rounded-lg text-xs font-extrabold ${badgeStyle}`;
+            prioEl.textContent = `أولوية التدخل: ${bld.priority}`;
+            document.getElementById("rep-recommendation").textContent = bld.recommendation;
+
+            const defects = getDefectLabels(bld.defects);
+            const defectsListEl = document.getElementById("rep-defects-list");
+            defectsListEl.innerHTML = defects.length > 0
+                ? defects.map(d => `<li>${d}</li>`).join("")
+                : `<li class="text-emerald-700">لم يتم رصد أي عيوب فنية أو إنشائية بالمبنى.</li>`;
+
+            document.getElementById("rep-notes").textContent = bld.notes || "لا توجد ملاحظات إضافية مسجلة.";
+
+            // جدول المقايسة في التقرير
+            const boqBody = document.getElementById("rep-boq-body");
+            let total = 0;
+
+            if (!bld.boq || bld.boq.length === 0) {
+                boqBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-6 text-center text-slate-500">لا توجد بنود مقايسة علاجية مطلوبة لهذا المبنى (صيانة وقائية دورية فقط).</td>
+                    </tr>
+                `;
+            } else {
+                boqBody.innerHTML = bld.boq.map((item, i) => {
+                    const rowSum = Math.round((item.qty || 0) * (item.rate || 0));
+                    total += rowSum;
+                    return `
+                        <tr>
+                            <td class="py-2.5 px-3 border-l border-slate-200 font-bold">${i + 1}</td>
+                            <td class="py-2.5 px-3 border-l border-slate-200 font-semibold">${item.name}</td>
+                            <td class="py-2.5 px-3 border-l border-slate-200">${item.unit}</td>
+                            <td class="py-2.5 px-3 border-l border-slate-200 font-bold">${item.qty}</td>
+                            <td class="py-2.5 px-3 border-l border-slate-200">${formatCurrency(item.rate)}</td>
+                            <td class="py-2.5 px-3 font-extrabold text-slate-900">${formatCurrency(rowSum)}</td>
+                        </tr>
+                    `;
+                }).join("");
+            }
+
+            document.getElementById("rep-boq-total").textContent = `${formatCurrency(total)} ج.م`;
+            document.getElementById("report-modal").classList.remove("hidden");
+            document.body.style.overflow = "hidden";
+            lucide.createIcons();
+        }
+
+        function closeReportModal() {
+            document.getElementById("report-modal").classList.add("hidden");
+            document.body.style.overflow = "";
+        }
+
+        // =========================================================================
+        // 7. التصدير والاستيراد (CSV / Excel & JSON)
+        // =========================================================================
+        function exportToCSV() {
+            toggleExportMenu();
+            if (buildingsList.length === 0) {
+                showToast("لا توجد بيانات لتصديرها");
+                return;
+            }
+
+            // إضافة BOM لدعم اللغة العربية في برنامج Excel
+            let csvContent = "\uFEFF";
+            csvContent += "الكود,اسم المبنى,الموقع,المساحة (م2),عدد الأدوار,التصنيف الفني,الأولوية,العيوب المرصودة,إجمالي المقايسة (ج.م),التوصية الهندسية\n";
+
+            buildingsList.forEach(bld => {
+                const total = (bld.boq || []).reduce((s, i) => s + ((i.qty || 0) * (i.rate || 0)), 0);
+                const defectsStr = getDefectLabels(bld.defects).join(" - ") || "لا يوجد";
+                const row = [
+                    `"${bld.code}"`,
+                    `"${bld.name.replace(/"/g, '""')}"`,
+                    `"${bld.location}"`,
+                    bld.area,
+                    bld.floors,
+                    `"${bld.statusLabel}"`,
+                    bld.priority,
+                    `"${defectsStr}"`,
+                    total,
+                    `"${bld.recommendation.replace(/"/g, '""')}"`
+                ];
+                csvContent += row.join(",") + "\n";
+            });
+
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `تقرير_تقييم_المباني_والمقايسات_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("تم تصدير ملف Excel / CSV بنجاح");
+        }
+
+        function exportToJSON() {
+            toggleExportMenu();
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(buildingsList, null, 2));
+            const a = document.createElement("a");
+            a.href = dataStr;
+            a.download = `buildings_assessment_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            showToast("تم حفظ النسخة الاحتياطية (JSON)");
+        }
+
+        function importFromJSON(event) {
+            toggleExportMenu();
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        buildingsList = imported;
+                        saveBuildingsToStorage();
+                        updateAllViews();
+                        showToast("تم استيراد سجل المباني بنجاح!");
+                    } else {
+                        showToast("صيغة الملف غير صحيحة");
+                    }
+                } catch (err) {
+                    showToast("حدث خطأ أثناء قراءة الملف");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        }
+
+        function loadSampleBuildings(closeMenu = false) {
+            if (closeMenu) toggleExportMenu();
+            buildingsList = JSON.parse(JSON.stringify(SAMPLE_BUILDINGS));
+            saveBuildingsToStorage();
+            updateAllViews();
+            showToast("تم تحميل بيانات المباني التجريبية بنجاح");
+        }
+
+        // =========================================================================
+        // 8. أدوات مساعدة والتنقل (Navigation & Helpers)
+        // =========================================================================
+        function switchTab(tabName) {
+            const views = ["dashboard", "inspection", "records", "methodology"];
+            views.forEach(v => {
+                const viewEl = document.getElementById(`view-${v}`);
+                const btnEl = document.getElementById(`tab-btn-${v}`);
+                if (v === tabName) {
+                    viewEl.classList.remove("hidden");
+                    btnEl.className = "tab-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white transition flex items-center gap-2 whitespace-nowrap";
+                } else {
+                    viewEl.classList.add("hidden");
+                    btnEl.className = "tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-2 whitespace-nowrap";
+                }
+            });
+            if (tabName === "dashboard") updateDashboard();
+            if (tabName === "records") renderRecordsTable();
+            lucide.createIcons();
+        }
+
+        function updateAllViews() {
+            updateDashboard();
+            renderRecordsTable();
+        }
+
+        function toggleExportMenu() {
+            document.getElementById("export-dropdown").classList.toggle("hidden");
+        }
+
+        function getDefectLabels(defects) {
+            if (!defects) return [];
+            const list = [];
+            if (defects.structural) list.push("تضرر العناصر الإنشائية");
+            if (defects.wallCracks) list.push("شروخ واضحة بالحوائط");
+            if (defects.roofInsulation) list.push("تلف بلاط وعزل السطح");
+            if (defects.bathLeak) list.push("تلف عزل دورات المياه وتسريب الأسقف");
+            if (defects.plumbingPipes) list.push("تلف أعمدة الصرف والتغذية");
+            if (defects.paint) list.push("تلف دهانات الحوائط");
+            if (defects.plaster) list.push("مشكلات بياض المحارة");
+            if (defects.doorsWindows) list.push("مشكلات الأبواب والشبابيك");
+            return list;
+        }
+
+        function getStatusBadgeStyle(key) {
+            switch (key) {
+                case "structural": return "bg-red-100 text-red-800 border border-red-300";
+                case "urgent": return "bg-orange-100 text-orange-800 border border-orange-300";
+                case "moderate": return "bg-amber-100 text-amber-800 border border-amber-300";
+                default: return "bg-emerald-100 text-emerald-800 border border-emerald-300";
+            }
+        }
+
+        function getReportBannerBorder(key) {
+            switch (key) {
+                case "structural": return "border-red-700 bg-red-50 text-red-950";
+                case "urgent": return "border-orange-500 bg-orange-50 text-orange-950";
+                case "moderate": return "border-amber-400 bg-amber-50 text-amber-950";
+                default: return "border-emerald-600 bg-emerald-50 text-emerald-950";
+            }
+        }
+
+        function formatCurrency(num) {
+            return Number(num || 0).toLocaleString("en-US");
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            document.getElementById("toast-msg").textContent = msg;
+            toast.classList.remove("hidden");
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add("hidden");
+            }, 3500);
+        }
+
+        // إغلاق القائمة المنسدلة عند النقر خارجها
+        document.addEventListener("click", (e) => {
+            const dropdown = document.getElementById("export-dropdown");
+            if (dropdown && !dropdown.parentElement.contains(e.target)) {
+                dropdown.classList.add("hidden");
+            }
+        });
+
+        window.addEventListener("DOMContentLoaded", initApp);
+    </script>
+</body>
+</html>
