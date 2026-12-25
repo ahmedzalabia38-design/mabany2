@@ -4,40 +4,34 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>منظومة التقييم الفني للمباني وحساب المقايسات الهندسية</title>
-    
+
     <!-- خط Cairo -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    
+
     <!-- مكتبة أيقونات Lucide -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    
+
     <!-- مكتبة Chart.js للرسوم البيانية -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- مكتبة SheetJS لقراءة وتصدير ملفات Excel (.xlsx / .csv) -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    
+
     <!-- مكتبة Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: {
-                        sans: ['Cairo', 'sans-serif'],
-                    },
+                    fontFamily: { sans: ['Cairo', 'sans-serif'] },
                     colors: {
-                        navy: {
-                            800: '#1E293B',
-                            900: '#0F172A',
-                            950: '#090D16',
-                        }
+                        navy: { 800: '#1E293B', 900: '#0F172A', 950: '#090D16' }
                     }
                 }
             }
-        }
+        };
     </script>
     <style>
         @media print {
@@ -75,7 +69,7 @@
                         منظومة التقييم الفني للمباني وحساب المقايسات
                     </h1>
                     <p class="text-[11px] sm:text-xs text-slate-400">
-                        تقييم إنشائي ومعماري متكامل • مقايسات تقديرية • تقارير Excel • رفع ملفات الإدارات
+                        تقرير فني (Word) شامل الصور • مقايسة تقديرية (Excel) • فلتر الجهات والمصالح • استيراد Excel
                     </p>
                 </div>
             </div>
@@ -93,7 +87,7 @@
             </div>
         </div>
 
-        <!-- شريط التبويبات -->
+        <!-- شريط التبويبات الرئيسية -->
         <div class="bg-navy-800/95 border-t border-slate-700/70">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1.5 overflow-x-auto py-2">
                 <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white transition flex items-center gap-1.5 whitespace-nowrap">
@@ -111,6 +105,10 @@
                 <button onclick="switchTab('records')" id="tab-btn-records" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-1.5 whitespace-nowrap">
                     <i data-lucide="table-2" class="w-4 h-4"></i>
                     سجل المباني (<span id="nav-records-count">0</span>)
+                </button>
+                <button onclick="switchTab('reports')" id="tab-btn-reports" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    التقرير الفني للمعاينة (Word / Excel)
                 </button>
                 <button onclick="switchTab('import')" id="tab-btn-import" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-1.5 whitespace-nowrap">
                     <i data-lucide="upload-cloud" class="w-4 h-4"></i>
@@ -209,7 +207,7 @@
                             </div>
                             <div class="p-3.5 rounded-xl bg-red-950/60 border border-red-800/60 flex justify-between items-center">
                                 <span class="text-xs font-bold text-red-200">مباني تحتاج معاينة إنشائية</span>
-                                <span id="dash-budget-structural" class="text-xs font-bold text-red-300">دراسة تدعيم أولاً</span>
+                                <span class="text-xs font-bold text-red-300">دراسة تدعيم أولاً</span>
                             </div>
                         </div>
                     </div>
@@ -337,7 +335,7 @@
         <!-- ========================================================= -->
         <section id="view-inspection" class="hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-                
+
                 <!-- العمود الأيمن: البيانات + الفحص + اختيار بنود المقايسة -->
                 <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-6">
                     <div class="border-b border-slate-200 pb-4 flex items-center justify-between">
@@ -533,9 +531,7 @@
                                 <input type="text" id="boq-catalog-search" oninput="renderBoqChecklist()" placeholder="بحث في البنود..." class="px-3 py-1 rounded-lg bg-white border border-slate-300 text-xs outline-none w-44">
                             </div>
 
-                            <div id="boq-checklist-container" class="max-h-72 overflow-y-auto border border-slate-200 rounded-xl p-2 space-y-1.5 bg-slate-50">
-                                <!-- يتم ملء قائمة البنود بـ checkboxes هنا -->
-                            </div>
+                            <div id="boq-checklist-container" class="max-h-72 overflow-y-auto border border-slate-200 rounded-xl p-2 space-y-1.5 bg-slate-50"></div>
                         </div>
 
                         <div class="pt-2">
@@ -595,7 +591,7 @@
                                 <th class="py-3.5 px-4">المساحة / الطوابق</th>
                                 <th class="py-3.5 px-4">الحالة الفنية</th>
                                 <th class="py-3.5 px-4">إجمالي المقايسة</th>
-                                <th class="py-3.5 px-4 text-center">إجراءات</th>
+                                <th class="py-3.5 px-4 text-center">مخرجات وإجراءات</th>
                             </tr>
                         </thead>
                         <tbody id="records-table-body" class="divide-y divide-slate-100"></tbody>
@@ -603,48 +599,151 @@
                 </div>
             </div>
         </section>
-    <!-- نافذة عرض وطباعة التقرير الفني (تبويب Word + تبويب Excel) -->
-    <div id="report-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-4xl w-full my-8 shadow-2xl overflow-hidden">
-            <div class="no-print bg-navy-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-                <span class="font-bold text-sm flex items-center gap-2">
-                    <i data-lucide="folder-output" class="w-4 h-4 text-blue-400"></i>
-                    مخرجات المعاينة: التقرير الفني (Word) والمقايسة (Excel)
-                </span>
-                <div class="flex flex-wrap gap-2">
-                    <button onclick="exportCurrentBuildingWord()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold flex items-center gap-1.5 transition">
+
+        <!-- ========================================================= -->
+        <!-- 5. تبويب التقرير الفني للمعاينة (Word / Excel) -->
+        <!-- ========================================================= -->
+        <section id="view-reports" class="hidden space-y-5">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-extrabold text-xl text-navy-900 flex items-center gap-2">
+                        <i data-lucide="file-text" class="w-5 h-5 text-blue-600"></i>
+                        التقرير الفني للمعاينة والمقايسة التقديرية
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">اختر المبنى لاستعراض تقريره الفني شامل الصور وتصديره كملف Word أو تصدير المقايسة كملف Excel.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="report-tab-building-select" onchange="renderReportsTabContent()" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-bold text-navy-900 outline-none focus:border-blue-600 min-w-[220px]"></select>
+                    <button onclick="exportCurrentBuildingWord()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
                         <i data-lucide="file-text" class="w-4 h-4"></i> تحميل التقرير (Word)
                     </button>
-                    <button onclick="exportCurrentBuildingExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold flex items-center gap-1.5 transition">
+                    <button onclick="exportCurrentBuildingExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
                         <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> تحميل المقايسة (Excel)
                     </button>
-                    <button onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold flex items-center gap-1.5 transition">
-                        <i data-lucide="printer" class="w-4 h-4"></i> طباعة / PDF
-                    </button>
-                    <button onclick="closeReportModal()" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
             </div>
 
-            <!-- شريط التبويبين داخل نافذة المخرجات -->
-            <div class="no-print bg-slate-100 border-b border-slate-200 px-6 py-2.5 flex items-center gap-2">
-                <button onclick="switchReportModalTab('word')" id="rmodal-tab-word" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition flex items-center gap-1.5">
-                    <i data-lucide="file-text" class="w-4 h-4"></i>
-                    1. التقرير الفني وحالة المبنى والصور (Word)
-                </button>
-                <button onclick="switchReportModalTab('excel')" id="rmodal-tab-excel" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition flex items-center gap-1.5">
-                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                    2. المقايسة التقديرية للأعمال (Excel)
-                </button>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-100 border-b border-slate-200 px-5 py-2.5 flex flex-wrap items-center gap-2">
+                    <button onclick="switchReportsPageSubTab('word')" id="rpage-tab-word" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition flex items-center gap-1.5">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                        1. التقرير الفني وحالة المبنى والصور (Word)
+                    </button>
+                    <button onclick="switchReportsPageSubTab('excel')" id="rpage-tab-excel" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition flex items-center gap-1.5">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        2. المقايسة التقديرية للأعمال (Excel)
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-5">
+                    <div id="rpage-panel-word" class="space-y-5">
+                        <div class="border-b-2 border-navy-900 pb-4 flex justify-between items-start">
+                            <div>
+                                <div class="text-xs font-bold text-blue-700">تقرير معاينة فنية لحالة المبنى</div>
+                                <h3 id="rpage-name" class="font-black text-2xl text-navy-900 mt-1">-</h3>
+                                <div id="rpage-meta" class="text-xs text-slate-600 mt-1">-</div>
+                            </div>
+                            <div id="rpage-date" class="text-xs font-bold text-slate-600"></div>
+                        </div>
+                        <div id="rpage-status-box" class="p-4 rounded-xl border-2"></div>
+                        <div id="rpage-details-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200"></div>
+                        <div id="rpage-photos-section" class="space-y-3"></div>
+                    </div>
+
+                    <div id="rpage-panel-excel" class="hidden space-y-4">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right text-xs border border-slate-300">
+                                <thead class="bg-slate-100 font-bold">
+                                    <tr>
+                                        <th class="p-2.5 border border-slate-300">م</th>
+                                        <th class="p-2.5 border border-slate-300">بيان الأعمال والتوصيف</th>
+                                        <th class="p-2.5 border border-slate-300">الوحدة</th>
+                                        <th class="p-2.5 border border-slate-300">الكمية</th>
+                                        <th class="p-2.5 border border-slate-300">الفئة (ج.م)</th>
+                                        <th class="p-2.5 border border-slate-300">الإجمالي (ج.م)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rpage-boq-body"></tbody>
+                                <tfoot class="bg-slate-100 font-black">
+                                    <tr>
+                                        <td colspan="5" class="p-2.5 border border-slate-300 text-left">الإجمالي الكلي للمقايسة:</td>
+                                        <td id="rpage-boq-total" class="p-2.5 border border-slate-300 text-blue-800 text-sm">0 ج.م</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 6. تبويب رفع ملف إكسل (استيراد) -->
+        <!-- ========================================================= -->
+        <section id="view-import" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="font-extrabold text-xl text-navy-900 flex items-center gap-2">
+                            <i data-lucide="upload-cloud" class="w-5 h-5 text-blue-600"></i>
+                            استيراد بيانات المباني من ملف Excel
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-1">ارفع ملف إكسل الخاص بالإدارة العامة ليقوم الموقع بقراءته وتوزيعه تلقائياً على جميع التبويبات.</p>
+                    </div>
+                    <button onclick="downloadExcelTemplate()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-4 h-4"></i> تحميل قالب Excel جاهز
+                    </button>
+                </div>
+                <label class="block border-2 border-dashed border-blue-300 bg-blue-50/40 hover:bg-blue-50 rounded-2xl p-10 text-center cursor-pointer transition">
+                    <i data-lucide="file-spreadsheet" class="w-10 h-10 text-blue-600 mx-auto mb-3"></i>
+                    <div class="font-bold text-sm text-navy-900">اضغط هنا لاختيار ملف Excel (.xlsx / .xls / .csv)</div>
+                    <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelImport(event)" class="hidden">
+                </label>
+                <div id="import-status-box" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- نافذة عرض وطباعة التقرير الفني (تبويب Word + تبويب Excel) -->
+    <div id="report-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-4xl w-full my-8 shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="no-print bg-navy-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <span class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="file-check-2" class="w-5 h-5 text-blue-400"></i>
+                    مخرجات المعاينة (تقرير Word + مقايسة Excel)
+                </span>
+                <div class="flex items-center gap-2">
+                    <button onclick="switchReportModalTab('word')" id="rmodal-tab-word" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white transition">
+                        التقرير الفني (Word)
+                    </button>
+                    <button onclick="switchReportModalTab('excel')" id="rmodal-tab-excel" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+                        المقايسة (Excel)
+                    </button>
+                    <button onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        طباعة
+                    </button>
+                    <button onclick="closeReportModal()" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
             </div>
 
-            <div id="printable-report-area" class="p-6 sm:p-8 space-y-5">
-                <!-- تبويب 1: التقرير الفني (Word) -->
+            <div id="printable-report-area" class="p-6 sm:p-8 space-y-5 text-slate-900">
+                <!-- تبويب التقرير الفني (Word) -->
                 <div id="rmodal-panel-word" class="space-y-5">
+                    <div class="no-print flex items-center justify-between bg-blue-50 border border-blue-200 rounded-xl p-3">
+                        <span class="text-xs font-bold text-blue-900">تقرير فني شامل حالة المبنى والصور</span>
+                        <button onclick="exportCurrentBuildingWord()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            تنزيل ملف Word (.doc)
+                        </button>
+                    </div>
                     <div class="border-b-2 border-navy-900 pb-4 flex justify-between items-start">
                         <div>
                             <div class="text-xs font-bold text-blue-700">تقرير معاينة فنية لحالة المبنى</div>
-                            <h2 id="rep-name" class="font-black text-2xl text-navy-900 mt-1"></h2>
-                            <div id="rep-meta" class="text-xs text-slate-600 mt-1"></div>
+                            <h3 id="rep-name" class="font-black text-2xl text-navy-900 mt-1">-</h3>
+                            <div id="rep-meta" class="text-xs text-slate-600 mt-1">-</div>
                         </div>
                         <div id="rep-date" class="text-xs font-bold text-slate-600"></div>
                     </div>
@@ -653,14 +752,11 @@
                     <div id="rep-photos-section" class="space-y-3"></div>
                 </div>
 
-                <!-- تبويب 2: المقايسة التقديرية (Excel) -->
+                <!-- تبويب المقايسة التقديرية (Excel) -->
                 <div id="rmodal-panel-excel" class="hidden space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-emerald-700 pb-3">
-                        <div>
-                            <div class="text-xs font-bold text-emerald-700">جدول الكميات والمقايسة التقديرية (BOQ)</div>
-                            <h3 id="rep-boq-bld-name" class="font-black text-xl text-navy-900 mt-0.5"></h3>
-                        </div>
-                        <button onclick="exportCurrentBuildingExcel()" class="no-print px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5">
+                    <div class="no-print flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                        <span class="text-xs font-bold text-emerald-900">مقايسة المبنى: <span id="rep-boq-bld-name">-</span></span>
+                        <button onclick="exportCurrentBuildingExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5">
                             <i data-lucide="download" class="w-4 h-4"></i>
                             تنزيل ملف Excel (.xlsx)
                         </button>
@@ -698,9 +794,9 @@
     </div>
 
     <script>
-        const STORAGE_KEY = "building_system_v3_pro";
+        const STORAGE_KEY = "building_system_v4_final";
 
-        // قاعدة بيانات بنود المقايسة التقديرية المرفقة (أعمال الصيانة)
+        // قاعدة بيانات بنود المقايسة التقديرية (أعمال الصيانة)
         const MAINTENANCE_BOQ_CATALOG = [
             { id: "B1", cat: "أعمال العزل والميول", name: "توريد وعمل خرسانة ميول للأسطح مكونة من أسمنت ورمل وكسر طوب بالنسب الأصولية", unit: "م²", rate: 165 },
             { id: "B2", cat: "أعمال العزل والميول", name: "توريد وعمل طبقة عازلة للرطوبة من لفائف بيتومينية P.V.C سمك 4 مم للسطح والحمامات", unit: "م²", rate: 280 },
@@ -748,13 +844,13 @@
             },
             {
                 id: "S3", entity: "مصلحة الميكانيكا والكهرباء", sector: "قطاع المحطات", central: "إدارة وسط الدلتا", general: "إدارة عامة للغربية", gov: "الغربية", authority: "ملك الوزارة",
-                name: "مبنى الورشة الرئيسية - طنطا", desc: "تضرر بسيط في الدهانات الداخلية فقط", floors: 2, area: 300, height: 3.5, coords: "30.786, 31.000",
+                name: "مبنى الورشة الرئيسية - طنطا", desc: "تضرر بسيط في الأعمال الخشبية والأبواب فقط", floors: 2, area: 300, height: 3.5, coords: "30.786, 31.000",
                 statusKey: "moderate", statusLabel: "حالة متوسطة", priority: 3,
-                boq: [{ id: "B16", name: MAINTENANCE_BOQ_CATALOG[15].name, unit: "م²", qty: 200, rate: 115 }],
+                boq: [{ id: "B18", name: MAINTENANCE_BOQ_CATALOG[17].name, unit: "عدد", qty: 4, rate: 5400 }],
                 photos: { exterior: [], interior: [], bathrooms: [] }, date: "2026-12-16"
             },
             {
-                id: "S4", entity: "الهيئة العامة للمساحة", sector: "قطاع الشؤون الفنية", central: "إدارة المساحة العسكرية", general: "إدارة الإسكندرية", gov: "الإسكندرية", authority: "ملك الهيئة",
+                id: "S4", entity: "الهيئة العامة للمساحة", sector: "قطاع الشؤون الفنية", central: "إدارة المساحة", general: "إدارة الإسكندرية", gov: "الإسكندرية", authority: "ملك الهيئة",
                 name: "مبنى المساحة - سموحة", desc: "مبنى حديث بحالة ممتازة", floors: 3, area: 500, height: 3.2, coords: "31.215, 29.942",
                 statusKey: "good", statusLabel: "حالة جيدة", priority: 4,
                 boq: [],
@@ -769,6 +865,7 @@
         let doughnutChart = null, barChart = null;
         let lastFilteredAnalytics = [];
         let activeReportBuildingId = null;
+        let activeRecordsStatusFilter = "all";
 
         function initApp() {
             const saved = localStorage.getItem(STORAGE_KEY);
@@ -869,9 +966,8 @@
 
         function toggleBoqItem(id) {
             const idx = selectedBoq.findIndex(b => b.id === id);
-            if (idx !== -1) {
-                selectedBoq.splice(idx, 1);
-            } else {
+            if (idx !== -1) selectedBoq.splice(idx, 1);
+            else {
                 const item = MAINTENANCE_BOQ_CATALOG.find(b => b.id === id);
                 selectedBoq.push({ id: item.id, name: item.name, unit: item.unit, qty: 1, rate: item.rate });
             }
@@ -996,6 +1092,13 @@
             showToast("تم حفظ المعاينة والمقايسة بنجاح");
         }
 
+        function deleteRecord(id) {
+            buildings = buildings.filter(b => b.id !== id);
+            saveStorage();
+            updateAll();
+            showToast("تم حذف سجل المبنى");
+        }
+
         function resetInspectionForm() {
             document.getElementById("inspection-form").reset();
             document.getElementById("editing-id").value = "";
@@ -1007,6 +1110,12 @@
             runSmartClassification();
         }
 
+        function filterAndGoToRecords(statusKey) {
+            activeRecordsStatusFilter = statusKey;
+            switchTab("records");
+            renderRecordsTable();
+        }
+
         // تحديث لوحة التحكم والفلاتر والسجل
         function updateAll() {
             document.getElementById("nav-records-count").textContent = buildings.length;
@@ -1014,6 +1123,7 @@
             populateAnalyticsDropdowns();
             applyAnalyticsFilters();
             renderRecordsTable();
+            populateReportsTabDropdown();
         }
 
         function updateDashboard() {
@@ -1033,7 +1143,7 @@
 
             let bUrgent = 0, bMod = 0, bTotal = 0;
             buildings.forEach(b => {
-                const sum = (b.boq || []).reduce((s, i) => s + (i.qty * i.rate), 0);
+                const sum = (b.boq || []).reduce((s, i) => s + ((i.qty || 0) * (i.rate || 0)), 0);
                 bTotal += sum;
                 if (b.statusKey === "urgent") bUrgent += sum;
                 if (b.statusKey === "moderate") bMod += sum;
@@ -1085,20 +1195,20 @@
         }
 
         function applyAnalyticsFilters() {
-            const fe = document.getElementById("flt-entity").value;
-            const fs = document.getElementById("flt-sector").value;
-            const fc = document.getElementById("flt-central").value;
-            const fg = document.getElementById("flt-general").value;
-            const fgov = document.getElementById("flt-gov").value;
-            const fa = document.getElementById("flt-authority").value;
+            const entity = document.getElementById("flt-entity").value;
+            const sector = document.getElementById("flt-sector").value;
+            const central = document.getElementById("flt-central").value;
+            const general = document.getElementById("flt-general").value;
+            const gov = document.getElementById("flt-gov").value;
+            const authority = document.getElementById("flt-authority").value;
 
             lastFilteredAnalytics = buildings.filter(b =>
-                (fe === "all" || b.entity === fe) &&
-                (fs === "all" || b.sector === fs) &&
-                (fc === "all" || b.central === fc) &&
-                (fg === "all" || b.general === fg) &&
-                (fgov === "all" || b.gov === fgov) &&
-                (fa === "all" || b.authority === fa)
+                (entity === "all" || b.entity === entity) &&
+                (sector === "all" || b.sector === sector) &&
+                (central === "all" || b.central === central) &&
+                (general === "all" || b.general === general) &&
+                (gov === "all" || b.gov === gov) &&
+                (authority === "all" || b.authority === authority)
             );
 
             document.getElementById("flt-cnt-total").textContent = lastFilteredAnalytics.length;
@@ -1108,12 +1218,13 @@
             document.getElementById("flt-cnt-good").textContent = lastFilteredAnalytics.filter(b => b.statusKey === "good").length;
 
             const tbody = document.getElementById("analytics-table-body");
-            if (lastFilteredAnalytics.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">لا توجد مباني مطابقة للفلاتر المختارة</td></tr>`;
+            if (!lastFilteredAnalytics.length) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">لا توجد مباني مطابقة للفلاتر المحددة.</td></tr>`;
                 return;
             }
+
             tbody.innerHTML = lastFilteredAnalytics.map(b => {
-                const total = (b.boq || []).reduce((s, i) => s + (i.qty * i.rate), 0);
+                const sum = (b.boq || []).reduce((s, i) => s + ((i.qty || 0) * (i.rate || 0)), 0);
                 return `
                     <tr class="hover:bg-slate-50">
                         <td class="py-3 px-4 font-bold text-navy-900">${b.name}</td>
@@ -1122,8 +1233,8 @@
                         <td class="py-3 px-4">${b.central || "-"}</td>
                         <td class="py-3 px-4">${b.general || "-"}</td>
                         <td class="py-3 px-4">${b.gov || "-"}</td>
-                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${getBadgeClass(b.statusKey)}">${b.statusLabel}</span></td>
-                        <td class="py-3 px-4 font-bold text-blue-700">${total.toLocaleString()} ج.م</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${getBadgeClass(b.statusKey)}">${b.statusLabel}</span></td>
+                        <td class="py-3 px-4 font-extrabold text-blue-700">${sum.toLocaleString()} ج.م</td>
                     </tr>
                 `;
             }).join("");
@@ -1131,57 +1242,146 @@
 
         function resetAnalyticsFilters() {
             ["flt-entity", "flt-sector", "flt-central", "flt-general", "flt-gov", "flt-authority"].forEach(id => {
-                document.getElementById(id).value = "all";
+                const el = document.getElementById(id);
+                if (el) el.value = "all";
             });
             applyAnalyticsFilters();
         }
 
-        // سجل المباني
         function renderRecordsTable() {
-            const q = (document.getElementById("records-search").value || "").toLowerCase();
-            const filtered = buildings.filter(b =>
-                (b.name || "").toLowerCase().includes(q) ||
-                (b.entity || "").toLowerCase().includes(q) ||
-                (b.gov || "").toLowerCase().includes(q)
-            );
+            const q = (document.getElementById("records-search")?.value || "").toLowerCase().trim();
+            const list = buildings.filter(b => {
+                const matchesStatus = activeRecordsStatusFilter === "all" || b.statusKey === activeRecordsStatusFilter;
+                const matchesQuery = !q || [b.name, b.entity, b.gov, b.sector].some(v => (v || "").toLowerCase().includes(q));
+                return matchesStatus && matchesQuery;
+            });
+
             const tbody = document.getElementById("records-table-body");
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">لا توجد مباني مسجلة</td></tr>`;
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">لا توجد سجلات مطابقة.</td></tr>`;
                 return;
             }
-            tbody.innerHTML = filtered.map(b => {
-                const total = (b.boq || []).reduce((s, i) => s + (i.qty * i.rate), 0);
+
+            tbody.innerHTML = list.map(b => {
+                const sum = (b.boq || []).reduce((s, i) => s + ((i.qty || 0) * (i.rate || 0)), 0);
                 return `
                     <tr class="hover:bg-slate-50">
                         <td class="py-3.5 px-4 font-bold text-navy-900">${b.name}</td>
                         <td class="py-3.5 px-4">${b.entity || "-"}</td>
                         <td class="py-3.5 px-4">${b.gov || "-"}</td>
                         <td class="py-3.5 px-4 text-xs">${b.area} م² • ${b.floors} طوابق</td>
-                        <td class="py-3.5 px-4"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${getBadgeClass(b.statusKey)}">${b.statusLabel}</span></td>
-                        <td class="py-3.5 px-4 font-extrabold text-blue-700">${total.toLocaleString()} ج.م</td>
-                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                            <div class="flex items-center justify-center gap-1.5">
-                                <button onclick="openReport('${b.id}', 'word')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold" title="عرض وتحميل التقرير الفني Word">تقرير Word</button>
-                                <button onclick="openReport('${b.id}', 'excel')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold" title="عرض وتحميل المقايسة Excel">مقايسة Excel</button>
-                                <button onclick="deleteRecord('${b.id}')" class="px-2 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">حذف</button>
+                        <td class="py-3.5 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${getBadgeClass(b.statusKey)}">${b.statusLabel}</span></td>
+                        <td class="py-3.5 px-4 font-extrabold text-blue-700">${sum.toLocaleString()} ج.م</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="openReport('${b.id}', 'word')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">Word</button>
+                                <button onclick="openReport('${b.id}', 'excel')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Excel</button>
+                                <button onclick="deleteRecord('${b.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">حذف</button>
                             </div>
                         </td>
                     </tr>
                 `;
             }).join("");
         }
-        // نافذة التقرير الفني والمقايسة (تبويبين: Word و Excel)
+
         function switchReportModalTab(tab) {
             const isWord = tab === "word";
             document.getElementById("rmodal-panel-word").classList.toggle("hidden", !isWord);
             document.getElementById("rmodal-panel-excel").classList.toggle("hidden", isWord);
-
             document.getElementById("rmodal-tab-word").className = isWord
+                ? "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white transition"
+                : "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
+            document.getElementById("rmodal-tab-excel").className = !isWord
+                ? "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white transition"
+                : "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
+        }
+
+        // تبويب التقرير الفني للمعاينة المستقل
+        function populateReportsTabDropdown() {
+            const sel = document.getElementById("report-tab-building-select");
+            if (!sel) return;
+            const prev = sel.value;
+            if (buildings.length === 0) {
+                sel.innerHTML = `<option value="">لا توجد مباني مسجلة</option>`;
+                return;
+            }
+            sel.innerHTML = buildings.map(b => `<option value="${b.id}">${b.name} (${b.entity || "-"})</option>`).join("");
+            if (buildings.some(b => b.id === prev)) sel.value = prev;
+            renderReportsTabContent();
+        }
+
+        function switchReportsPageSubTab(tab) {
+            const isWord = tab === "word";
+            document.getElementById("rpage-panel-word").classList.toggle("hidden", !isWord);
+            document.getElementById("rpage-panel-excel").classList.toggle("hidden", isWord);
+            document.getElementById("rpage-tab-word").className = isWord
                 ? "px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition flex items-center gap-1.5"
                 : "px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition flex items-center gap-1.5";
-            document.getElementById("rmodal-tab-excel").className = !isWord
+            document.getElementById("rpage-tab-excel").className = !isWord
                 ? "px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white transition flex items-center gap-1.5"
                 : "px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition flex items-center gap-1.5";
+            lucide.createIcons();
+        }
+
+        function renderReportsTabContent() {
+            const sel = document.getElementById("report-tab-building-select");
+            const id = sel ? sel.value : null;
+            const b = buildings.find(x => x.id === id);
+            if (!b) return;
+            activeReportBuildingId = b.id;
+
+            document.getElementById("rpage-name").textContent = b.name;
+            document.getElementById("rpage-meta").textContent = `${b.entity || "-"} | ${b.sector || "-"} | ${b.gov || "-"}`;
+            document.getElementById("rpage-date").textContent = `تاريخ التقرير: ${b.date || "-"}`;
+
+            const statusBox = document.getElementById("rpage-status-box");
+            statusBox.className = `p-4 rounded-xl border-2 ${getBadgeClass(b.statusKey)}`;
+            statusBox.innerHTML = `<strong>الحالة الفنية: ${b.statusLabel}</strong>`;
+
+            document.getElementById("rpage-details-grid").innerHTML = `
+                <div><strong>الإدارة المركزية:</strong> ${b.central || "-"}</div>
+                <div><strong>الإدارة العامة:</strong> ${b.general || "-"}</div>
+                <div><strong>جهة الولاية:</strong> ${b.authority || "-"}</div>
+                <div><strong>عدد الطوابق:</strong> ${b.floors}</div>
+                <div><strong>مساحة الدور:</strong> ${b.area} م²</div>
+                <div><strong>ارتفاع الدور:</strong> ${b.height || "-"} م</div>
+                <div class="col-span-2"><strong>الإحداثيات:</strong> ${b.coords || "-"}</div>
+                <div class="col-span-full"><strong>وصف المبنى:</strong> ${b.desc || "-"}</div>
+            `;
+
+            const photosEl = document.getElementById("rpage-photos-section");
+            const ext = b.photos?.exterior || [];
+            const intP = b.photos?.interior || [];
+            const bath = b.photos?.bathrooms || [];
+            let photosHtml = "";
+            if (ext.length) photosHtml += `<div><h4 class="font-bold text-xs text-slate-700 mb-1.5">صور واجهات المبنى:</h4><div class="flex flex-wrap gap-2">${ext.map(s => `<img src="${s}" class="w-36 h-28 object-cover rounded-lg border">`).join("")}</div></div>`;
+            if (intP.length) photosHtml += `<div><h4 class="font-bold text-xs text-slate-700 mb-1.5">صور داخلية للمبنى:</h4><div class="flex flex-wrap gap-2">${intP.map(s => `<img src="${s}" class="w-36 h-28 object-cover rounded-lg border">`).join("")}</div></div>`;
+            if (bath.length) photosHtml += `<div><h4 class="font-bold text-xs text-slate-700 mb-1.5">صور دورات المياه:</h4><div class="flex flex-wrap gap-2">${bath.map(s => `<img src="${s}" class="w-36 h-28 object-cover rounded-lg border">`).join("")}</div></div>`;
+            photosEl.innerHTML = photosHtml || `<p class="text-xs text-slate-400">لا توجد صور مرفقة لهذا المبنى.</p>`;
+
+            let total = 0;
+            const boqBody = document.getElementById("rpage-boq-body");
+            boqBody.innerHTML = (b.boq || []).length
+                ? b.boq.map((i, idx) => {
+                    const sum = Math.round((i.qty || 0) * (i.rate || 0)); total += sum;
+                    return `<tr><td class="p-2.5 border border-slate-300">${idx + 1}</td><td class="p-2.5 border border-slate-300">${i.name}</td><td class="p-2.5 border border-slate-300">${i.unit}</td><td class="p-2.5 border border-slate-300 font-bold">${i.qty}</td><td class="p-2.5 border border-slate-300">${i.rate}</td><td class="p-2.5 border border-slate-300 font-bold">${sum.toLocaleString()}</td></tr>`;
+                }).join("")
+                : `<tr><td colspan="6" class="p-4 text-center text-slate-500">لا توجد بنود مقايسة مسجلة لهذا المبنى.</td></tr>`;
+            document.getElementById("rpage-boq-total").textContent = `${total.toLocaleString()} ج.م`;
+        }
+
+        function switchTab(tab) {
+            ["dashboard", "analytics", "inspection", "records", "reports", "import"].forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (viewEl) viewEl.classList.toggle("hidden", t !== tab);
+                if (btn) {
+                    btn.className = t === tab
+                        ? "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white transition flex items-center gap-1.5 whitespace-nowrap"
+                        : "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-1.5 whitespace-nowrap";
+                }
+            });
+            if (tab === "reports") renderReportsTabContent();
             lucide.createIcons();
         }
 
@@ -1294,7 +1494,7 @@
             showToast("تم تحميل التقرير الفني كملف Word بنجاح");
         }
 
-        // تصدير مقايسة المبنى الحالي فقط كملف Excel (.xlsx)
+        // تصدير مقايسة المبنى الحالي كملف Excel (.xlsx)
         function exportCurrentBuildingExcel() {
             const b = buildings.find(x => x.id === activeReportBuildingId);
             if (!b) return showToast("لم يتم تحديد مبنى");
@@ -1417,7 +1617,7 @@
                 "ارتفاع الدور الداخلي (م)": b.height,
                 "إحداثيات المبنى": b.coords,
                 "الحالة الفنية": b.statusLabel,
-                "إجمالي المقايسة (ج.م)": (b.boq || []).reduce((s, i) => s + (i.qty * i.rate), 0),
+                "إجمالي المقايسة (ج.م)": (b.boq || []).reduce((s, i) => s + ((i.qty || 0) * (i.rate || 0)), 0),
                 "تفاصيل بنود المقايسة": (b.boq || []).map(i => `${i.name} (${i.qty} ${i.unit} × ${i.rate})`).join(" | ")
             }));
 
@@ -1443,13 +1643,19 @@
         }
 
         function switchTab(tab) {
-            ["dashboard", "analytics", "inspection", "records", "import"].forEach(t => {
-                document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+            if (tab !== "records") activeRecordsStatusFilter = "all";
+            ["dashboard", "analytics", "inspection", "records", "reports", "import"].forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
                 const btn = document.getElementById(`tab-btn-${t}`);
-                btn.className = t === tab
-                    ? "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white transition flex items-center gap-1.5 whitespace-nowrap"
-                    : "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-1.5 whitespace-nowrap";
+                if (viewEl) viewEl.classList.toggle("hidden", t !== tab);
+                if (btn) {
+                    btn.className = t === tab
+                        ? "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white transition flex items-center gap-1.5 whitespace-nowrap"
+                        : "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-700/70 transition flex items-center gap-1.5 whitespace-nowrap";
+                }
             });
+            if (tab === "reports") renderReportsTabContent();
+            if (tab === "records") renderRecordsTable();
             lucide.createIcons();
         }
 
